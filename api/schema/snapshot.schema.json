@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dipan010/faredrop/api/schema/snapshot.schema.json",
+  "title": "faredrop snapshot (exporter -> site and Worker)",
+  "description": "docs/lld.md section 3. src/export.py validates its own output against this file with a stdlib checker that supports type, enum, pattern, minimum, required, properties, additionalProperties, items and $ref; keep to those keywords.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_id", "generated_at", "pipeline", "deals", "route_prices"],
+  "properties": {
+    "schema": { "type": "integer", "enum": [1] },
+    "run_id": { "type": "string", "pattern": "^gf-" },
+    "generated_at": { "$ref": "#/$defs/ts" },
+    "pipeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["last_collect_at", "last_gf_at", "gf_answered_today", "gf_budget", "dup_rule"],
+      "properties": {
+        "last_collect_at": { "$ref": "#/$defs/tsOrNull" },
+        "last_gf_at": { "$ref": "#/$defs/tsOrNull" },
+        "gf_answered_today": { "type": "integer", "minimum": 0 },
+        "gf_budget": { "type": "integer", "minimum": 0 },
+        "dup_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["days", "depart_days", "cheaper"],
+          "properties": {
+            "days": { "type": "integer", "minimum": 0 },
+            "depart_days": { "type": "integer", "minimum": 0 },
+            "cheaper": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "ops": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gf_days"],
+      "properties": {
+        "gf_days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["day", "asked", "answered"],
+            "properties": {
+              "day": { "$ref": "#/$defs/day" },
+              "asked": { "type": "integer", "minimum": 0 },
+              "answered": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "deals": { "type": "array", "items": { "$ref": "#/$defs/deal" } },
+    "route_prices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["origin", "destination", "month", "price", "fetched_at"],
+        "properties": {
+          "origin": { "$ref": "#/$defs/airport" },
+          "destination": { "$ref": "#/$defs/airport" },
+          "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+          "price": { "type": "integer", "minimum": 1 },
+          "fetched_at": { "$ref": "#/$defs/ts" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ts": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "tsOrNull": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "airport": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "intOrNull": { "type": ["integer", "null"], "minimum": 0 },
+    "deal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deal_id", "group_id", "origin", "destination", "depart_date", "return_date",
+        "nights", "price", "usual", "usual_is_estimate", "range_low", "range_high", "saving",
+        "saving_pct", "airline", "airline_name", "stops", "via", "status", "found_by",
+        "owner_verdict", "detected_at", "checked_at", "card_html"],
+      "properties": {
+        "deal_id": { "type": "string", "pattern": "^[A-Z]{3}-[A-Z]{3}-\\d{4}-\\d{2}-\\d{2}-\\d{4}-\\d{2}-\\d{2}$" },
+        "group_id": { "type": "string", "pattern": "^[A-Z]{3}-[A-Z]{3}-\\d{4}-\\d{2}-\\d{2}-\\d{4}-\\d{2}-\\d{2}$" },
+        "origin": { "$ref": "#/$defs/airport" },
+        "destination": { "$ref": "#/$defs/airport" },
+        "depart_date": { "$ref": "#/$defs/day" },
+        "return_date": { "$ref": "#/$defs/day" },
+        "nights": { "type": "integer", "minimum": 1 },
+        "price": { "type": "integer", "minimum": 1 },
+        "usual": { "$ref": "#/$defs/intOrNull" },
+        "usual_is_estimate": { "type": "boolean" },
+        "range_low": { "$ref": "#/$defs/intOrNull" },
+        "range_high": { "$ref": "#/$defs/intOrNull" },
+        "saving": { "type": "integer" },
+        "saving_pct": { "type": "number" },
+        "airline": { "type": ["string", "null"] },
+        "airline_name": { "type": ["string", "null"] },
+        "stops": { "$ref": "#/$defs/intOrNull" },
+        "via": { "type": ["array", "null"], "items": { "$ref": "#/$defs/airport" } },
+        "status": { "enum": ["live", "stale", "ended"] },
+        "found_by": { "enum": ["discovery", "exploration", "review", "calendar", null] },
+        "owner_verdict": { "enum": ["good", "wrong", null] },
+        "detected_at": { "$ref": "#/$defs/ts" },
+        "checked_at": { "$ref": "#/$defs/ts" },
+        "card_html": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

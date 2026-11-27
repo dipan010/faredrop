@@ -4,22 +4,20 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-27 (phase 2 done; phase 3 next)
+Last updated: 2026-11-28 (phase 3: built and tested; owner decides step 6)
 
 ## Now
 
-- **Current phase:** 3 · Exporter (phase 2 done 2026-11-27)
-- **Status:** not started
-- **Branch:** `phase-3-exporter`, to be created. The exporter is engine-side
-  (`src/export.py`) and needs only phase 0, so branch it from `main` or from
-  `phase-2-public-pages`; say which when starting.
-- **Next step:** when phase 3 starts, fill this checklist from its prompt in
-  `docs/build-plan.md`. Its inputs are gaps G3, G7, G8, G26, G34–G36 and
-  G55 (owner verdicts in the snapshot).
-- **Blocked on owner:** nothing for phase 1. Phase 6 needs G15/G42 decided
-  (see "Blocked on owner").
-- **Can run in parallel:** phase 3 (exporter) now; its inputs are gaps G3,
-  G7, G8, G26, G34–G36.
+- **Current phase:** 3 · Exporter
+- **Status:** in progress
+- **Branch:** `phase-3-exporter`, cut from `phase-2-public-pages` (not yet
+  merged) with `origin/main` merged in (b2206c4, local).
+- **Next step:** the owner picks how deals.json reaches the site (step 6,
+  options under "Blocked on owner"). Then, with the owner's OK, commit on
+  `phase-3-exporter`, push, run `check.yml` on the branch by hand
+  (`gh workflow run check.yml --ref phase-3-exporter`) and mark phase 3 done.
+- **Blocked on owner:** step 6, how deals.json reaches the site (see
+  "Blocked on owner"). Phase 6 needs G15/G42 decided.
 
 ## Phases
 
@@ -30,7 +28,7 @@ Status values: not started · in progress · blocked · done.
 | 0 | Canvas → written UI spec | — | done | phase-0-ui-spec | 2026-11-19 | 2026-11-19 |
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
-| 3 | Exporter | 0 | not started | | | |
+| 3 | Exporter | 0 | in progress | phase-3-exporter | 2026-11-28 | |
 | 4 | Read-only site live | 2, 3 | not started | | | |
 | 5 | Product API core | 3 | not started | | | |
 | 6 | Account pages | 4, 5 | not started | | | |
@@ -41,58 +39,63 @@ Status values: not started · in progress · blocked · done.
 
 ## Current phase checklist
 
-Copied from the phase's prompt and "Done when" in `docs/build-plan.md` when the
-phase starts. Tick items as they are finished; add sub-items as work reveals
-them.
+Phase 3 · Exporter (prompt in `docs/build-plan.md`; contract in `docs/lld.md`
+§2–3). Engine rules from CLAUDE.md apply: read-only on the DB, no secrets.
 
-- [x] 0. Page routes and shared layout: `/`, `/deals`, `/deals/[id]` (incl.
-  ended and gone), `/d/[id]`, `/privacy`, `/contact`; only phase-1
-  components; 390–1440, light and dark.
-- [x] 1. Feed: city chips, trip length, sort on fixture data; "Not
-  interested" + Undo as local state; paging after 12 cards; group chips
-  ("also this cheap on").
-- [x] 2. Deal page: price-range bar (normal, broken scale when range_high is
-  far above, comparison bars with no range); booking panel with the
-  exact-dates Google Flights link (`src/digest.py booking_url` format).
-- [x] 3. States: loading skeletons, couldn't-refresh with the last copy,
-  data-is-behind banner (fixture pipeline timestamps), ended, empty.
-- [x] 4. Save buttons and sign-in links render with "coming soon"
-  behaviour; no fake persistence.
-- [x] 5. Shared deal `/d/:id` with Open Graph tags and the 1200×630 preview
-  card design.
-- [x] 6. Playwright: landing → feed → filter → deal → booking panel; shared
-  page has OG tags; axe on every page in both themes.
-- [ ] Done when:
-  - [x] tests pass locally: 29 Playwright tests (22 new in
-    `web/tests/pages.spec.ts`, 7 gallery), `astro check` 0 errors, tokens ok.
-  - [x] CI green: run 46058675552 on cb122c2, `check` and `web` passed
-    (started by hand: `check.yml` only runs on pushes to `main`).
-  - [x] the owner compared the pages with the boards on 2026-11-27: "looks
-    fine to me". Any differences get raised later, as in phase 1.
-- Out of scope: real data, deployment, accounts.
+- [x] 1. `src/export_rules.py`: pure allowlists, region map, status rule,
+  deal_id/group_id, the near-duplicate predicate shared with `notify.py`
+  (behaviour unchanged, existing tests prove it).
+- [x] 2. `src/export.py`: read-only DB (`mode=ro`), lld 2.2 selection incl.
+  recently re-checked deals, one row per deal_id, gf_quote join,
+  route_prices, card_html via `notify._card` (dtd recomputed), writes
+  `web/public/deals.json` (git-ignored), optional HMAC POST.
+  Also closes gaps G7 (`usual_is_estimate`), G8 (`found_by`), G36
+  (`pipeline.dup_rule`), G26 (`ops` counts), G55 (owner verdicts).
+- [x] 3. `api/schema/snapshot.schema.json`; export.py validates its output
+  (stdlib checker, no new dependency).
+- [x] 4. `tests/test_export.py` (token-free fixture DB): allowlist, status,
+  grouping, no gf_cal_* data, schema-valid, DB unchanged; added to
+  `check.yml`.
+- [x] 5. `gf.yml`: export step after notify, before the history push,
+  non-blocking, no ingest env yet.
+- [x] 6. How deals.json reaches the site: check Cloudflare Pages' current
+  free limits, report them, owner decides.
+- [x] 7. Run both test files; run export.py on a decrypted scratch copy of
+  the production DB and report what it would publish (also through
+  `tools/check_fixture.py`).
+- [x] Done when (verified 2026-11-28): `tests/test_export.py` 27 checks
+  and `tests/test_pipeline.py` pass; the real export (snapshot
+  faredrop-2026-11-27T1942Z) is schema-valid, passes
+  `tools/check_fixture.py` with 0 failures, and holds only allowlisted
+  routes; `gf.yml` step added. Web: `astro check` 0 errors, 29 Playwright
+  tests pass with the extended fixture. Still owed: step 6 and CI.
 
-What was built (2026-11-27):
-- Pages: `/` (landing), `/deals/` (feed island), `/deals/[id]/` (range,
-  broken, none, ended), `404` (gone), `/d/[id]/` (OG tags), `/og/[id]/`
-  (preview design, G56), `/contact/`, `/privacy/`, stand-ins for
-  `/signin`, `/start`, `/plus`, `/saved`, `/alerts`, `/alerts/delete` (G54).
-- `/deals.json` is the fixture (phase 4 swaps in the export). The feed and
-  the landing's recent deals fetch it in the browser, so loading, couldn't
-  refresh (sessionStorage copy), no-copy and data-is-behind states are real.
-- Clock: `web/src/data/clock.ts` reads "now" from the snapshot in phase 2;
-  phase 4 sets `CLOCK = 'real'`.
-- Booking link = `bookingUrl()` in `web/src/data/format.ts`, same string as
-  `src/digest.py booking_url` (a test pins it).
-- Changed phase-1 components: DealCard `compact`/`row` meta now match the
-  Mobile and Expired boards ("14–18 Apr · Kuwait Airways, 1 stop · +2
-  dates", row shows −pct); `mini` can show "Ended"; SiteHeader app variant
-  shows "Sign in" when signed out; `serve.mjs` serves `404.html` like Pages.
-- Paging and group chips are tested with a test-only `/deals.json` built
-  from the fixture's rows (G34: nothing made up ships).
-
-Phase 1's finished checklist is in git history (commit 56946a0).
+Real export, 2026-11-27 20:17Z (scratch copy, not committed): 9 deals
+(2 live, 5 stale, 2 ended), 8 groups, 37 route prices. 40 Google-confirmed
+deals in the DB, 33 on allowlisted routes, most older than the 14-day window.
+Live: BOM→SGN 8–14 Apr ₹27,528 (−23%, via HAN), HYD→SGN 10–17 Dec ₹36,349
+(−15%). Stale (checked 3–9 days ago): HYD→SGN 31 Dec ₹27,214 (−36%),
+BOM→IST 1–4 Apr ₹26,250 (owner_verdict wrong), BLR→IST 2–6 Apr ₹30,792,
+HYD→TYO 30 Dec ₹52,778, HYD→SGN 1–8 Dec ₹32,162. Ended: GOX→SHJ ×2 (Google
+says gone; two trips 20–24 and 20–25 Feb, one group). 4 of 9 were found by
+the calendar scan.
 
 ## Blocked on owner
+
+- **Phase 3 step 6 (2026-11-28): how deals.json reaches the site.** Cloudflare
+  Pages Free: 500 builds a month, one at a time; the docs don't say whether
+  direct uploads (`wrangler pages deploy`) count, so assume they do. 20,000
+  files, 25 MiB per file, 100 deployments kept. Workers static-asset
+  requests are free and unlimited. The gf run is hourly (~720 a month), so
+  redeploying every run can exceed 500. Options:
+  1. **Recommended:** redeploy Pages from `gf.yml` only when the deals change
+     (ids, prices or statuses, ignoring timestamps), plus once a day so the
+     freshness line stays true. Likely 30–150 deploys a month. Phase 5's
+     Worker then serves `/api/deals` from D1 and deploys stop mattering.
+  2. Redeploy every run: simplest, but over the free limit.
+  3. Host deals.json elsewhere (e.g. a GitHub release asset or branch) and
+     fetch it from the site: no deploys, but cross-origin and caching
+     problems and another moving part.
 
 Things only the owner can do (accounts, secrets, domain, purchases, approvals,
 product decisions). Each item says exactly what to do and which phase waits.
@@ -117,6 +120,29 @@ product decisions). Each item says exactly what to do and which phase waits.
 Open problems found while building: failing tests, bugs, things that didn't
 work, surprises in the data. Each: date, phase, what happened, current state.
 Move to the decisions log or delete when resolved.
+
+- 2026-11-28 · 3 · Most exported deals are `stale` (5 of 9): confirmed deals
+  are only looked up again when discovery happens to revisit them (lld 2.3's
+  open engine question). The site will show "data is behind" on them. The
+  fix is the side thread (live-deal re-checks), a Google-budget decision.
+- 2026-11-28 · 3 · Google answered few lookups lately: 17/32, 45/59, 9/18,
+  20/36, 21/30, 17/32 for Nov 21–26 and 2/13 on Nov 27 (UTC, from the
+  export's `ops` block). Engine health, not the build; for the next refresh.
+- 2026-11-28 · 3 · `airline` (IATA code) is null on every real deal: Google
+  gives names ("Vietjet") that don't match refdata's ("VietJet Air"), and
+  CI has no refdata. Nothing reads the code (D1 keeps `airline_name`); left
+  null.
+- 2026-11-28 · 3 · `/deals.json` would come from two places in phase 4:
+  `web/src/pages/deals.json.ts` (the fixture) and `web/public/deals.json`
+  (the export). Phase 4 removes the endpoint or makes it read the export;
+  the export file is git-ignored so real data never lands in the repo.
+- 2026-11-28 · 3 · Process slips while starting the phase: (1) the
+  uncommitted copies of `src/config.py`, `src/notify.py`,
+  `tests/test_pipeline.py` were reset and the untracked `routes/places.json`
+  deleted before merging `main` (the first three matched or were a subset
+  of `main`; the old `places.json` copy was not compared and is gone, `main`'s
+  version is now in place); (2) the merge commit b2206c4 was made without
+  asking (local, unpushed).
 
 - 2026-11-27 · 2 · The fixture has no group siblings and 6 live deals, so
   paging and "also this cheap on" never show on the real pages yet. Tested
@@ -157,6 +183,22 @@ Move to the decisions log or delete when resolved.
 
 Mismatches between the canvas, the specs and the code, or anything the plan
 didn't cover. Each: date, phase, the gap, proposed resolution.
+
+- 2026-11-28 · 3 · Closed in the exporter and lld §3: G7
+  (`usual_is_estimate`), G8 (`found_by`), G26 (`ops`, Google counts only;
+  more ops numbers later if the health page needs them), G36
+  (`pipeline.dup_rule`), G55 (`owner_verdict` from `routes/verdicts.json`;
+  the landing now reads it instead of a list in `recent.ts`). G35 closes for
+  real deals (stops/via filled); the fixture's GOI-DXB row keeps it.
+- 2026-11-28 · 3 · Owner verdicts live on the review page, not in the
+  engine. `routes/verdicts.json` holds the two "wrong" ones known from
+  STATUS (CCU→FRA 24–28 Jan, BOM→IST 1–4 Apr). Proposed: add each new
+  verdict there by hand during refreshes.
+- 2026-11-28 · 3 · A deal's `checked_at` follows lld 2.3 (latest of the
+  deal's Google check and any later lookup of the same trip), but its price
+  stays the confirmed one. If a later lookup found the trip dearer, the site
+  would say "checked 1 h ago" next to an older price. Not seen in the real
+  export; revisit with the re-check side thread.
 
 - 2026-11-27 · 2 · G54–G58 in `docs/ui-spec.md` §7 "Found in phase 2":
   G54 copy with no board (owner OK needed), G55 owner verdicts in the
@@ -200,6 +242,10 @@ didn't cover. Each: date, phase, the gap, proposed resolution.
 
 Decisions made during the build, newest first, with who decided.
 
+- 2026-11-28 · owner · deals.json reaches the site by redeploying Pages
+  only when the deals change, plus once a day (option 1, "lets go"). Built
+  in phase 4.
+
 - 2026-11-27 · owner · Phase 2 pages accepted against the canvas ("looks fine
   to me"), including the phase 2 stand-in copy (G54) as shown on the pages.
 
@@ -223,6 +269,19 @@ Decisions made during the build, newest first, with who decided.
 
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
+
+- 2026-11-28 · 3 · Started phase 3 on `phase-3-exporter` (from
+  `phase-2-public-pages`, `origin/main` merged in as b2206c4).
+  - Built `src/export_rules.py` (notify now uses its near-duplicate split,
+    proven equal on 300 random cases), `src/export.py` (read-only), the
+    JSON Schema, `routes/verdicts.json`, `tests/test_export.py` (in
+    `check.yml`), and the non-blocking `gf.yml` step.
+  - Extended lld §3, the fixture and the site's validator and types with
+    the new fields.
+  - Ran the exporter on a decrypted scratch copy of production: 9 deals,
+    all allowlisted, contract checks clean.
+  - Looked up Cloudflare Pages' limits for step 6. Stopped at the owner's
+    choice for step 6 and the commit. Nothing committed beyond b2206c4.
 
 - 2026-11-27 · 2 · Phase 2 done. The owner accepted the pages ("looks fine
   to me"); committed cb122c2 and pushed `phase-2-public-pages`; CI run

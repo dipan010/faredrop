@@ -137,16 +137,19 @@ than rewriting templates in TypeScript.
   "schema": 1,
   "run_id": "gf-2026-11-15T10:17:02Z",
   "generated_at": "2026-11-15T10:19:40Z",
-  "pipeline": { "last_collect_at": "...", "last_gf_at": "...", "gf_answered_today": 41, "gf_budget": 60 },
+  "pipeline": { "last_collect_at": "...", "last_gf_at": "...", "gf_answered_today": 41, "gf_budget": 60,
+                "dup_rule": { "days": 14, "depart_days": 7, "cheaper": 0.05 } },
+  "ops": { "gf_days": [{ "day": "2026-11-15", "asked": 52, "answered": 41 }] },
   "deals": [{
     "deal_id": "BOM-SGN-2027-04-05-2027-04-11",
     "group_id": "BOM-SGN-2027-04-05-2027-04-11",
     "origin": "BOM", "destination": "SGN",
     "depart_date": "2027-04-05", "return_date": "2027-04-11", "nights": 6,
-    "price": 25218, "usual": 35948, "range_low": 30500, "range_high": 44000,
+    "price": 25218, "usual": 35948, "usual_is_estimate": false, "range_low": 30500, "range_high": 44000,
     "saving": 10730, "saving_pct": 29.8,
     "airline": "VJ", "airline_name": "Vietjet", "stops": 0, "via": [],
-    "status": "live", "detected_at": "...", "checked_at": "...",
+    "status": "live", "found_by": "discovery", "owner_verdict": null,
+    "detected_at": "...", "checked_at": "...",
     "card_html": "<table ...>...</table>"
   }],
   "route_prices": [
@@ -155,10 +158,26 @@ than rewriting templates in TypeScript.
 }
 ```
 
+Fields added in build phase 3 (2026-11-28), with the gap each closes in
+`docs/ui-spec.md` §7:
+- `usual_is_estimate` (G7): true when Google gave no usual price for the
+  trip, so the shown usual is the engine's own estimate ("about").
+- `found_by` (G8): `gf_quote.reason` of the lookup that found the deal
+  (`discovery`, `exploration`, `review` or `calendar`), or null.
+- `owner_verdict` (G55): `good`, `wrong` or null, from `routes/verdicts.json`.
+- `pipeline.dup_rule` (G36): the near-duplicate constants from `config.py`.
+- `ops` (G26): Google lookups asked and answered per UTC day, last 7 days.
+  Counts only; optional in the schema.
+
+Timestamps are UTC with a `Z`. "Today" in the status rule (§2.3) is India's
+date. The JSON Schema is `api/schema/snapshot.schema.json`; `src/export.py`
+validates its own output against it.
+
 **Transport (phase 2+):** `POST /internal/ingest` with these headers:
 - `X-Faredrop-Timestamp`: Unix seconds.
 - `X-Faredrop-Signature`: hex HMAC-SHA256 of `timestamp + "." + body`, keyed
-  with `FAREDROP_INGEST_KEY`.
+  with `FAREDROP_INGEST_KEY`. `body` is the exact bytes sent, i.e. the
+  gzip-compressed JSON (`Content-Encoding: gzip`).
 
 The Worker rejects anything signed more than 300 s ago, or any `run_id` it has
 already applied (idempotency). The body is gzip-compressed; expected size is

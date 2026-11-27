@@ -56,6 +56,14 @@ jobs:
           python3 src/gfcollect.py || echo "::warning::gfcollect failed"
           python3 src/notify.py || echo "::warning::notify failed"
 
+      # The product snapshot (docs/lld.md 2.1): read-only on the database,
+      # so it can't touch the history or the push below; never fails the job.
+      # No ingest URL or key yet (build phase 5 adds them as secrets).
+      - name: Export deals to the product
+        if: always() && steps.pull.outcome == 'success'
+        continue-on-error: true
+        run: python3 src/export.py || echo "::warning::export failed"
+
       # Only when this run made Google requests: after the day's budget is
       # spent, the remaining hourly runs store nothing.
       - name: Store the history

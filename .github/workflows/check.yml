@@ -29,7 +29,9 @@ jobs:
           python-version: "3.9"
 
       - name: Token-free tests
-        run: python3 tests/test_pipeline.py
+        run: |
+          python3 tests/test_pipeline.py
+          python3 tests/test_export.py
 
       - name: Live API smoke test
         env:

@@ -33,3 +33,8 @@ credentials*
 
 # The re-check's own interpreter; rebuild from requirements-verify.txt.
 .venv/
+
+# The product snapshot written by src/export.py: real deal data, never
+# committed (the repo is public). It reaches the site through deploys.
+web/public/deals.json
+web/public/deals.tmp

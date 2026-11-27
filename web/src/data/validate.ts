@@ -14,7 +14,12 @@ const DEAL: Record<string, [Kind, boolean]> = {
   stops: ['num', true], via: ['arr', true], status: ['str', false],
   detected_at: ['str', false], checked_at: ['str', false], card_html: ['str', true],
 };
-const OPTIONAL: Record<string, Kind> = { usual_is_estimate: 'bool' }; // G7
+// Added in phase 3 (lld §3): optional here so older snapshots still load.
+const OPTIONAL: Record<string, [Kind, boolean]> = {
+  usual_is_estimate: ['bool', false], // G7
+  found_by: ['str', true], // G8
+  owner_verdict: ['str', true], // G55
+};
 
 function kindOf(v: unknown): Kind | 'null' | 'other' {
   if (v === null) return 'null';
@@ -46,7 +51,11 @@ export function validateSnapshot(raw: unknown): Snapshot {
     }
     for (const k of Object.keys(d)) {
       if (!(k in DEAL) && !(k in OPTIONAL)) errs.push(`${at}.${k}: unknown field`);
-      if (k in OPTIONAL && kindOf(d[k]) !== OPTIONAL[k]) errs.push(`${at}.${k}: ${kindOf(d[k])}`);
+      const opt = OPTIONAL[k];
+      if (opt) {
+        const got = kindOf(d[k]);
+        if (got === 'null' ? !opt[1] : got !== opt[0]) errs.push(`${at}.${k}: ${got}`);
+      }
     }
     if (!STATUSES.includes(d.status as string)) errs.push(`${at}.status: ${d.status}`);
     const id = `${d.origin}-${d.destination}-${d.depart_date}-${d.return_date}`;

@@ -31,8 +31,12 @@ export interface SnapshotDeal {
   detected_at: IsoDateTime;
   checked_at: IsoDateTime;
   card_html: string | null;
-  /** Proposed in gap G7, not yet in the LLD: the usual price is an estimate. */
+  /** G7: the usual price is the engine's estimate, not Google's. */
   usual_is_estimate?: boolean;
+  /** G8: the lookup that found it (gf_quote.reason). */
+  found_by?: 'discovery' | 'exploration' | 'review' | 'calendar' | null;
+  /** G55: the owner's review-page verdict (routes/verdicts.json). */
+  owner_verdict?: 'good' | 'wrong' | null;
 }
 
 export interface Pipeline {
@@ -40,6 +44,8 @@ export interface Pipeline {
   last_gf_at: IsoDateTime | null;
   gf_answered_today: number;
   gf_budget: number;
+  /** G36: notify's near-duplicate constants. */
+  dup_rule?: { days: number; depart_days: number; cheaper: number };
 }
 
 /** Monthly minimum for a watched route (LLD §2.5). */
@@ -57,6 +63,8 @@ export interface Snapshot {
   run_id: string;
   generated_at: IsoDateTime;
   pipeline: Pipeline;
+  /** G26: ops counts (Google lookups asked/answered per UTC day). */
+  ops?: { gf_days: { day: string; asked: number; answered: number }[] };
   deals: SnapshotDeal[];
   route_prices: RoutePrice[];
 }

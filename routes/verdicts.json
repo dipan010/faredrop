@@ -1,0 +1,7 @@
+{
+  "_comment": "Owner verdicts from the review page, by product deal_id (origin-destination-depart-return). Read by src/export.py into each deal's owner_verdict; the site leaves 'wrong' deals out of 'Fares we caught recently' (docs/ui-spec.md G43, G55). Add by hand when a deal is rated; only 'good' and 'wrong' count.",
+  "verdicts": {
+    "CCU-FRA-2027-01-24-2027-01-28": "wrong",
+    "BOM-IST-2027-04-01-2027-04-04": "wrong"
+  }
+}

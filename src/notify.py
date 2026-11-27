@@ -33,6 +33,7 @@ from pathlib import Path
 
 import config
 import db
+import export_rules
 from digest import booking_url
 
 SUBJECT_MAX = 120
@@ -345,19 +346,7 @@ def near_duplicates(conn, deals, now=None):
             " WHERE notified_at IS NOT NULL AND notified_at != ''"
             " AND notified_at >= ?", (since,)):
         sent.setdefault((r[0], r[1]), []).append((_day(r[2]), r[3]))
-    keep, skip = [], []
-    for d in deals:
-        dep = _day(d["depart_date"])
-        dup = dep is not None and any(
-            when is not None
-            and abs((dep - when).days) <= config.NOTIFY_DUP_DEPART_DAYS
-            and d["price"] > price * (1 - config.NOTIFY_DUP_CHEAPER)
-            for when, price in sent.get((d["origin"], d["destination"]), []))
-        (skip if dup else keep).append(d)
-        if not dup:
-            sent.setdefault((d["origin"], d["destination"]), []).append(
-                (dep, d["price"]))
-    return keep, skip
+    return export_rules.split_near_duplicates(deals, sent)
 
 
 def _with_range(conn, d):
