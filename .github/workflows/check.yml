@@ -99,7 +99,14 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: api/package-lock.json
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+      # The tests import the site's filter rules and region map
+      # (web/src/data), whose tsconfig extends Astro's.
+      - name: Site packages (for the shared-code tests)
+        run: npm ci
+        working-directory: web
       - run: npm ci
       - name: Type check
         run: npm run check
