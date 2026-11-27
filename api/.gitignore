@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+# Local-only Worker secrets for `wrangler dev`; never committed.
+.dev.vars
+.dev.vars.*

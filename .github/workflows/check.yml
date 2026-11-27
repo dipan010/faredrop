@@ -84,3 +84,24 @@ jobs:
           name: playwright-report
           path: web/playwright-report/
           retention-days: 7
+
+  # The product API (api/): Worker tests in workerd with a local D1. No
+  # secrets: the test keys live in api/vitest.config.ts.
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run check
+      - name: Worker tests (vitest + Miniflare D1)
+        run: npm test

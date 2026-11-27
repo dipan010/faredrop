@@ -397,6 +397,42 @@ Expiry is 30 days for feedback and 1 year for unsubscribe.
 | `GET /ops/*` | Cloudflare Access (owner) | Pipeline health and deal feedback pages |
 | `POST /webhooks/payments` | Provider signature | Subscription and payment events (phase 4) |
 
+### Response bodies (build phase 5, 2026-11-28; closes ui-spec G52)
+
+The Worker (`api/src/`) answers with the shapes the site already reads
+(`web/src/data/types.ts`):
+
+- `GET /api/deals` → `{ deals: Deal[], next_cursor: string | null }`, 12 per
+  page; `cursor` is an offset. Filters: `city` (a city code, Goa = `GOA` for
+  GOI + GOX, or an airport code), `region`, `trip` (`short` ≤ 5 nights,
+  `week` 6–13, `long` ≥ 14, `any`), `sort` (`saving` default, `price`,
+  `soon`). Unknown values → 400. Same rules as `web/src/data/query.ts`; a
+  test compares the two on the fixture.
+- `Deal` is the §3 snapshot deal (`via` an array, `usual_is_estimate` a
+  boolean). `airline` (the IATA code) is always null: D1 keeps only the name.
+- `GET /api/deals/:deal_id` → `{ deal: Deal, group: Deal[] }` (the group's
+  other dates, by departure); 404 when unknown.
+- `GET /api/meta` → `{ run_id, received_at, pipeline }` from the newest
+  `ingest_runs` row; 503 before the first snapshot.
+- `POST /api/auth/start` → always `{ ok: true }` (also when rate-limited or
+  when a new address comes without `consent: true`, which creates nothing).
+  `POST /api/auth/verify` → `{ ok: true }` plus the `fd_session` cookie
+  (HttpOnly, Secure, SameSite=Lax, 30 days, sliding), or 400 `bad_code`.
+  Codes are SHA-256(pepper | email | code); emails are trimmed and
+  lower-cased first.
+- `GET /api/me` → `{ email, plan, plan_until, prefs, counts: { saved,
+  watches } }`. `PUT /api/me/prefs` takes any subset of the prefs fields and
+  returns the full prefs; 400 `bad_prefs` with a reason. A new account gets
+  `origins: []`, all six regions and the table defaults.
+- `GET /api/me/export` → the account's rows as JSON (no session or code
+  hashes). `POST /api/me/delete` `{ confirm: "DELETE" }` → `{ ok: true }`,
+  cookie cleared.
+- `GET /u/:token` shows a confirm page and changes nothing (mail scanners
+  fetch links). `POST /u/:token` with `List-Unsubscribe=One-Click` turns off
+  instant and weekly email; `action=pause` sets `paused_until` to +30 days.
+- Cookie-authenticated `POST`/`PUT`/`DELETE` under `/api/` must come from
+  the site's own origin (`Origin` header), else 403.
+
 ## 6. Ingest algorithm
 
 ```

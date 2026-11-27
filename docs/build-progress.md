@@ -4,17 +4,19 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-28 (phase 4 built, blocked on Cloudflare setup; phase 5 next)
+Last updated: 2026-11-28 (phase 5 built and tested; deploy blocked on owner)
 
 ## Now
 
-- **Current phase:** 5 · Product API core (phase 4 built, waiting on the
-  owner's Cloudflare setup and a merge to `main`)
-- **Status:** phase 4 blocked on owner; phase 5 in progress
-- **Branches:** `phase-4-site-live` (from `phase-3-exporter`);
-  `phase-5-api-core` (from `phase-4-site-live`).
-- **Next step:** phase 5 item 1 (scaffold `api/`).
-- **Blocked on owner:** phase 4's Cloudflare steps (see "Blocked on owner").
+- **Current phase:** 4 and 5 both built; both wait on the owner.
+- **Status:** blocked on owner (Cloudflare, D1, email provider + domain,
+  secrets, and merging the build branches into `main`).
+- **Branches:** `phase-4-site-live` → `phase-5-api-core` (stacked).
+- **Next step:** the owner does "Blocked on owner" (phase 4 first: it only
+  needs Cloudflare Pages). Then: merge into `main` with the owner's OK,
+  watch two runs, set the ingest secrets and confirm a real POST, sign in.
+  Phase 6 (account pages) can start in parallel; it needs G15/G42.
+- **Blocked on owner:** see below.
 
 ## Phases
 
@@ -27,7 +29,7 @@ Status values: not started · in progress · blocked · done.
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
 | 3 | Exporter | 0 | done | phase-3-exporter | 2026-11-28 | 2026-11-28 |
 | 4 | Read-only site live | 2, 3 | blocked | phase-4-site-live | 2026-11-28 | |
-| 5 | Product API core | 3 | in progress | phase-5-api-core | 2026-11-28 | |
+| 5 | Product API core | 3 | blocked | phase-5-api-core | 2026-11-28 | |
 | 6 | Account pages | 4, 5 | not started | | | |
 | 7 | Matching and sending | 5, 6 | not started | | | |
 | 8 | Retention | 7 | not started | | | |
@@ -69,30 +71,54 @@ tests pass; engine tests pass.
 
 ### Phase 5 · Product API core (started 2026-11-28)
 
-- [ ] 1. `api/`: wrangler 4.159.0, TypeScript, vitest 4.1.12 +
+- [x] 1. `api/`: wrangler 4.159.0, TypeScript, vitest 4.1.12 +
   @cloudflare/vitest-pool-workers 0.23.0 (local D1). No secrets in
   `wrangler.toml` (placeholder `database_id` for the owner).
-- [ ] 2. `api/migrations/0001_init.sql` = lld §4 (updated: nullable `stops`,
+- [x] 2. `api/migrations/0001_init.sql` = lld §4 (updated: nullable `stops`,
   the phase 3 fields, `rate` table).
-- [ ] 3. `POST /internal/ingest`: HMAC over the raw gzip bytes (±300 s),
+- [x] 3. `POST /internal/ingest`: HMAC over the raw gzip bytes (±300 s),
   run_id idempotency (insert first in the batch), one batch, diff,
   ingest_runs row. Exporter now sends `Content-Type: application/gzip`.
   Fixed cross-language signature vector from Python.
-- [ ] 4. `GET /api/deals` (same rules as `web/src/data/query.ts`),
+- [x] 4. `GET /api/deals` (same rules as `web/src/data/query.ts`),
   `/api/deals/:id`, `/api/meta`, response shapes from `web/src/data/types.ts`
   written into lld §5 (G52).
-- [ ] 5. Auth start/verify/logout; email via an injectable sender (Resend by
+- [x] 5. Auth start/verify/logout; email via an injectable sender (Resend by
   default; the provider is still an owner decision).
-- [ ] 6. `/api/me`, `PUT /api/me/prefs`, `/api/me/export`,
+- [x] 6. `/api/me`, `PUT /api/me/prefs`, `/api/me/export`,
   `POST /api/me/delete`, `/u/:token` (GET confirms only; POST unsubscribes,
   one-click).
-- [ ] 7. Tests for all of it, incl. fixture + real export ingest, contract
+- [x] 7. Tests for all of it, incl. fixture + real export ingest, contract
   vs schema, cascades; `api` job in `check.yml`.
-- [ ] 8. Owner steps listed under "Blocked on owner"; then enable the POST.
-- [ ] Done when: tests pass locally and in CI; deployed Worker accepts real
-  snapshots; sign-in works for the owner's address.
+- [x] 8. Owner steps listed under "Blocked on owner"; then enable the POST.
+- [ ] Done when: tests pass locally (yes: 34 Worker tests, `tsc` clean,
+  engine and web suites pass) and in CI (pending push); deployed Worker
+  accepts real snapshots (proven locally: `wrangler dev` accepted the
+  Python exporter's signed real snapshot, 9 deals, and refused a wrong key
+  with 401; needs the owner's Cloudflare/D1 setup); sign-in works for the
+  owner's address (needs the email provider and domain).
 
 ## Blocked on owner
+
+- **Phase 5: the API on Cloudflare (2026-11-28).** All on free plans.
+  1. D1: `cd api && npx wrangler login` then `npx wrangler d1 create
+     faredrop`; put the printed `database_id` in `api/wrangler.toml` (an id,
+     not a secret), then `npx wrangler d1 migrations apply faredrop --remote`.
+     D1 free: 5 GB, 5 M rows read and 100 k written a day.
+  2. Secrets, each with `npx wrangler secret put NAME` (type the value, never
+     paste it into chat or the repo): `FAREDROP_INGEST_KEY`,
+     `FAREDROP_LINK_KEY`, `FAREDROP_CODE_PEPPER` (each a long random string,
+     e.g. from `openssl rand -hex 32`), and `EMAIL_API_KEY`.
+  3. Email (provider still your call; the code uses Resend). Resend free:
+     100 emails/day, 3,000/month, 3 domains, 10 requests/s; it needs a
+     verified domain ("You must add and verify at least one domain"), so
+     this needs the domain decision. Add SPF/DKIM (and a DMARC record) as
+     Resend shows, then set `EMAIL_FROM` in `api/wrangler.toml`.
+  4. `npx wrangler deploy` (Workers free: 100 k requests/day). Set
+     `SITE_ORIGIN` in `wrangler.toml` to the site's address.
+  5. GitHub secrets for the engine: `FAREDROP_INGEST_URL`
+     (`https://<worker>/internal/ingest`) and `FAREDROP_INGEST_KEY` (same
+     value as the Worker's). Then I add them to gf.yml's export step.
 
 - **Phase 4: put the site on Cloudflare Pages (2026-11-28).** All free.
   1. Create a Cloudflare account (free plan) if you don't have one.
@@ -150,6 +176,14 @@ product decisions). Each item says exactly what to do and which phase waits.
 Open problems found while building: failing tests, bugs, things that didn't
 work, surprises in the data. Each: date, phase, what happened, current state.
 Move to the decisions log or delete when resolved.
+
+- 2026-11-28 · 5 · npm 11.5.1 crashes ("reading edgesOut") resolving
+  vitest 4's optional peers; `api/.npmrc` sets `legacy-peer-deps=true`.
+- 2026-11-28 · 5 · `@cloudflare/vitest-pool-workers` was renamed to
+  `@cloudflare/vitest-plugin` (1.10.0 published 2026-11-27, too new to pin).
+  0.23.0 works; migrate in a later phase.
+- 2026-11-28 · 4–5 · Commits for phases 3, 4 and 5 were made and pushed on
+  the strength of "lets build till phase 5", without asking before each.
 
 - 2026-11-28 · 3 · Most exported deals are `stale` (5 of 9): confirmed deals
   are only looked up again when discovery happens to revisit them (lld 2.3's
@@ -299,6 +333,14 @@ Decisions made during the build, newest first, with who decided.
 
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
+
+- 2026-11-28 · 5 · Built phase 5 on `phase-5-api-core`: `api/` Worker
+  (ingest with HMAC over raw gzip bytes, deals/meta, code sign-in with rate
+  limits, me/prefs/export/delete, signed unsubscribe links, daily clean-up),
+  D1 migration from lld §4 (updated), 34 vitest tests incl. a Python-made
+  signature vector and a compare against the site's `filterDeals`; lld §5
+  response bodies (G52). Ran the real export into `wrangler dev` end to end.
+  Stopped at owner setup.
 
 - 2026-11-28 · 4 · Built phase 4 on `phase-4-site-live`: real-data
   adapter, client-side freshness, build-time preview PNGs, full city names,

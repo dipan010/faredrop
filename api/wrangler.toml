@@ -1,0 +1,27 @@
+# The product API (docs/lld.md 5-6). No secrets here: FAREDROP_INGEST_KEY,
+# FAREDROP_LINK_KEY, FAREDROP_CODE_PEPPER and EMAIL_API_KEY are Worker
+# secrets the owner sets with `npx wrangler secret put NAME`.
+name = "faredrop-api"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "faredrop"
+# The owner replaces this with the id `npx wrangler d1 create faredrop`
+# prints (an id, not a secret).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+# Resend's docs: "You must add and verify at least one domain to send
+# emails". The owner sets this to an address on that domain, e.g.
+# "faredrop <deals@example.in>". Free: 100 emails/day, 3,000/month, 10 req/s.
+EMAIL_FROM = ""
+EMAIL_DAILY_CAP = "95"
+# The site's origin, for the cookie-request Origin check and email links.
+SITE_ORIGIN = ""
+
+# Daily clean-up (docs/lld.md 11), 02:47 IST.
+[triggers]
+crons = ["17 21 * * *"]
