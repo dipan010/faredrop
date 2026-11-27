@@ -92,7 +92,8 @@ tests pass; engine tests pass.
   vs schema, cascades; `api` job in `check.yml`.
 - [x] 8. Owner steps listed under "Blocked on owner"; then enable the POST.
 - [ ] Done when: tests pass locally (yes: 34 Worker tests, `tsc` clean,
-  engine and web suites pass) and in CI (pending push); deployed Worker
+  engine and web suites pass) and in CI (run 46066015111: check, web and
+  api jobs green); deployed Worker
   accepts real snapshots (proven locally: `wrangler dev` accepted the
   Python exporter's signed real snapshot, 9 deals, and refused a wrong key
   with 401; needs the owner's Cloudflare/D1 setup); sign-in works for the
@@ -157,8 +158,11 @@ Things only the owner can do (accounts, secrets, domain, purchases, approvals,
 product decisions). Each item says exactly what to do and which phase waits.
 
 - **Merge when ready:** `docs/product-design`, `phase-0-ui-spec`,
-  `phase-1-foundations`, `phase-2-public-pages` and `phase-3-exporter` are
-  pushed but not merged into `main`.
+  `phase-1-foundations`, `phase-2-public-pages`, `phase-3-exporter`,
+  `phase-4-site-live` and `phase-5-api-core` are pushed but not merged into
+  `main`. Each branch builds on the previous one, so merging
+  `phase-5-api-core` brings all of them. Merging puts the export step and
+  the refactored `notify.py` on the hourly production run.
 - **Before phase 6** (`docs/ui-spec.md` §7):
   - G15/G42: whether Free gets any instant alerts, and whether sign-up starts
     a 14-day trial. These set the setup defaults and My alerts limits.
