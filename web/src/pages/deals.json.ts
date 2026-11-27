@@ -5,5 +5,7 @@ import { snapshot } from '../data/source';
 
 export const prerender = true;
 export function GET() {
-  return new Response(JSON.stringify(snapshot), { headers: { 'content-type': 'application/json' } });
+  // The ops counts (G26) are for the owner's ops page, not the public file.
+  const { ops: _ops, ...pub } = snapshot;
+  return new Response(JSON.stringify(pub), { headers: { 'content-type': 'application/json' } });
 }

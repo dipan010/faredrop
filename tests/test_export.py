@@ -273,7 +273,8 @@ def main():
         req = seen["req"]
         ts_h = req.get_header("X-faredrop-timestamp")
         check("POST is gzip, signed over the bytes sent",
-              code == 202 and req.get_header("Content-encoding") == "gzip"
+              code == 202 and req.get_header("Content-type") == "application/gzip"
+              and req.get_header("Content-encoding") is None
               and req.get_header("X-faredrop-signature")
               == export.sign("test-key", ts_h, req.data))
 

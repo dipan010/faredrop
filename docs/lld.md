@@ -176,8 +176,11 @@ validates its own output against it.
 **Transport (phase 2+):** `POST /internal/ingest` with these headers:
 - `X-Faredrop-Timestamp`: Unix seconds.
 - `X-Faredrop-Signature`: hex HMAC-SHA256 of `timestamp + "." + body`, keyed
-  with `FAREDROP_INGEST_KEY`. `body` is the exact bytes sent, i.e. the
-  gzip-compressed JSON (`Content-Encoding: gzip`).
+  with `FAREDROP_INGEST_KEY`. `body` is the exact bytes sent: the
+  gzip-compressed JSON, sent as `Content-Type: application/gzip` with no
+  `Content-Encoding`, so nothing between the engine and the Worker
+  decompresses it before the signature check. The Worker verifies the HMAC
+  over those raw bytes, then gunzips.
 
 The Worker rejects anything signed more than 300 s ago, or any `run_id` it has
 already applied (idempotency). The body is gzip-compressed; expected size is
@@ -236,7 +239,8 @@ CREATE TABLE deals (
   depart_date  TEXT NOT NULL, return_date TEXT NOT NULL, nights INTEGER NOT NULL,
   price        INTEGER NOT NULL, usual INTEGER, range_low INTEGER, range_high INTEGER,
   saving       INTEGER NOT NULL, saving_pct REAL NOT NULL,
-  airline_name TEXT, stops INTEGER NOT NULL, via TEXT,
+  airline_name TEXT, stops INTEGER, via TEXT,   -- via: JSON array; stops NULL = not recorded
+  usual_is_estimate INTEGER NOT NULL DEFAULT 0, found_by TEXT, owner_verdict TEXT,
   status       TEXT NOT NULL,             -- live | stale | ended
   detected_at  TEXT NOT NULL, checked_at TEXT NOT NULL,
   first_price  INTEGER NOT NULL,          -- price when first ingested
@@ -303,7 +307,18 @@ CREATE TABLE payments (
   id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
   amount_paise INTEGER NOT NULL, status TEXT NOT NULL, invoice_no TEXT, at TEXT NOT NULL
 );
+
+-- Rate limits (auth) -----------------------------------------------------------------
+CREATE TABLE rate (
+  key TEXT PRIMARY KEY,           -- e.g. 'start:email:<sha256>' or 'start:ip:<ip>'
+  window_start TEXT NOT NULL, count INTEGER NOT NULL
+);
 ```
+
+Changed in build phase 5 (2026-11-28): `stops` may be NULL (the snapshot
+sends null when Google's stop count wasn't recorded; storing 0 would claim
+non-stop), and `usual_is_estimate`, `found_by` and `owner_verdict` mirror the
+§3 fields added in phase 3. `rate` moved into the SQL.
 
 Rate limiting uses a small `rate (key TEXT PRIMARY KEY, window_start TEXT,
 count INTEGER)` table. KV would be cheaper per read, but one store is simpler at

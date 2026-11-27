@@ -13,7 +13,7 @@ Last updated: 2026-11-28 (phase 4 built, blocked on Cloudflare setup; phase 5 ne
 - **Status:** phase 4 blocked on owner; phase 5 in progress
 - **Branches:** `phase-4-site-live` (from `phase-3-exporter`);
   `phase-5-api-core` (from `phase-4-site-live`).
-- **Next step:** phase 5 checklist below.
+- **Next step:** phase 5 item 1 (scaffold `api/`).
 - **Blocked on owner:** phase 4's Cloudflare steps (see "Blocked on owner").
 
 ## Phases
@@ -27,7 +27,7 @@ Status values: not started · in progress · blocked · done.
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
 | 3 | Exporter | 0 | done | phase-3-exporter | 2026-11-28 | 2026-11-28 |
 | 4 | Read-only site live | 2, 3 | blocked | phase-4-site-live | 2026-11-28 | |
-| 5 | Product API core | 3 | not started | | | |
+| 5 | Product API core | 3 | in progress | phase-5-api-core | 2026-11-28 | |
 | 6 | Account pages | 4, 5 | not started | | | |
 | 7 | Matching and sending | 5, 6 | not started | | | |
 | 8 | Retention | 7 | not started | | | |
@@ -67,9 +67,30 @@ the fixture; `check-deploy-build.mjs` ok on both; screenshots of the feed and
 a deal page on real data look right; `astro check` 0 errors; 29 Playwright
 tests pass; engine tests pass.
 
-### Phase 5 · Product API core
+### Phase 5 · Product API core (started 2026-11-28)
 
-(filled when phase 5 starts)
+- [ ] 1. `api/`: wrangler 4.159.0, TypeScript, vitest 4.1.12 +
+  @cloudflare/vitest-pool-workers 0.23.0 (local D1). No secrets in
+  `wrangler.toml` (placeholder `database_id` for the owner).
+- [ ] 2. `api/migrations/0001_init.sql` = lld §4 (updated: nullable `stops`,
+  the phase 3 fields, `rate` table).
+- [ ] 3. `POST /internal/ingest`: HMAC over the raw gzip bytes (±300 s),
+  run_id idempotency (insert first in the batch), one batch, diff,
+  ingest_runs row. Exporter now sends `Content-Type: application/gzip`.
+  Fixed cross-language signature vector from Python.
+- [ ] 4. `GET /api/deals` (same rules as `web/src/data/query.ts`),
+  `/api/deals/:id`, `/api/meta`, response shapes from `web/src/data/types.ts`
+  written into lld §5 (G52).
+- [ ] 5. Auth start/verify/logout; email via an injectable sender (Resend by
+  default; the provider is still an owner decision).
+- [ ] 6. `/api/me`, `PUT /api/me/prefs`, `/api/me/export`,
+  `POST /api/me/delete`, `/u/:token` (GET confirms only; POST unsubscribes,
+  one-click).
+- [ ] 7. Tests for all of it, incl. fixture + real export ingest, contract
+  vs schema, cascades; `api` job in `check.yml`.
+- [ ] 8. Owner steps listed under "Blocked on owner"; then enable the POST.
+- [ ] Done when: tests pass locally and in CI; deployed Worker accepts real
+  snapshots; sign-in works for the owner's address.
 
 ## Blocked on owner
 

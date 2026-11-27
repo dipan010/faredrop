@@ -320,7 +320,10 @@ def post(snap, url, key, opener=urllib.request.urlopen):
     body = gzip.compress(json.dumps(snap, separators=(",", ":")).encode())
     ts = int(time.time())
     req = urllib.request.Request(url, data=body, method="POST", headers={
-        "Content-Type": "application/json", "Content-Encoding": "gzip",
+        # application/gzip, not Content-Encoding: gzip, so no proxy or
+        # runtime decompresses the body before the Worker checks the HMAC
+        # over the exact bytes sent.
+        "Content-Type": "application/gzip",
         "X-Faredrop-Timestamp": str(ts),
         "X-Faredrop-Signature": sign(key, ts, body)})
     with opener(req, timeout=30) as resp:

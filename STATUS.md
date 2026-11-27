@@ -10,26 +10,20 @@ Last reviewed: 2026-10-21 (review page refreshed; budget, dead routes and Mopa c
 
 **What it is.** A personal fare-deal alert in the style of Zomunk, for Indian departure cities, run free on GitHub Actions. Repo: https://github.com/dipan010/faredrop (public). Email alerts go to the owner. Deals can be rated on a private review page: https://claude.ai/artifact/FKn5RLNgx8sxmbBpLoYZc4
 
-**Product build (2026-11-27):** phases 0, 1 and 2 are done.
+**Product build (2026-11-28):** phases 0–3 are done; phase 4 is built and
+waits on the owner's Cloudflare setup; phase 5 (Worker API) is in progress.
 - `docs/ui-spec.md` turns the design canvas's 41 boards into 19 pages and 5
-  emails. It also has tokens, components, the verbatim copy, and 45 gaps, each
-  with a proposed resolution.
-- `docs/fixtures/snapshot.sample.json` holds the 7 canvas deals;
-  `python3 tools/check_fixture.py` validates it.
-- Phase 1 (frontend foundations) is done on `phase-1-foundations` (pushed,
-  CI green):
-  - `web/` has tokens, all 31 components and the `/dev/components` gallery;
-  - Playwright + axe pass in both themes at 390 and 1440 px;
-  - a secret-free `web` CI job.
-
-- Phase 2 (public pages on fixtures) is done on `phase-2-public-pages`
-  (cb122c2, pushed, CI green, owner accepted 2026-11-27): landing, deals
-  feed, deal page in all variants, ended and gone, shared deal with OG tags,
-  contact, privacy, and coming-soon stand-ins for account pages; 22 new
-  Playwright tests.
-
-  Next is phase 3 (the exporter), which phase 4 (read-only site live) needs.
-  None of the phase branches is merged into `main` yet.
+  emails; `docs/fixtures/snapshot.sample.json` holds the 7 canvas deals.
+- Phase 1 (`web/` foundations) and phase 2 (public pages on the fixture) are
+  done, CI green.
+- Phase 3 (exporter, `src/export.py`, read-only on the DB) is done on
+  `phase-3-exporter`, CI green. A real export (Nov 27) had 9 deals: 2 live,
+  5 stale, 2 ended.
+- Phase 4 (`phase-4-site-live`): the site builds from the export, and
+  `site.yml` redeploys Cloudflare Pages when deals change or daily. It needs
+  the owner's Cloudflare account, token and settings, and the build branches
+  merged into `main` (scheduled workflows only run from `main`). None of the
+  phase branches is merged yet.
 - The live state and the owner decisions still open are in
   `docs/build-progress.md`. Type `/build` to continue.
 
@@ -40,6 +34,9 @@ Last reviewed: 2026-10-21 (review page refreshed; budget, dead routes and Mopa c
 4. **Storage and safety:** history = AES-256 snapshots on the `data` prerelease (`dbstore.py`: never restores empty, never uploads a smaller DB, newest 12 plus one a day kept). Key `FAREDROP_DB_KEY` is in `~/.faredrop.env`, the repo secret, and the user's password manager. Secrets in the repo: `TRAVEL_PAYOUTS_API_KEY`, `FAREDROP_DB_KEY`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_TO`. Alerts: `health.py` (per-day coverage, once), `watchdog.py` on the laptop (alerts if snapshots go >30 h stale).
 
 **Results so far (2026-10-21)**
+- **Google answer rate low (seen 2026-11-28, from the exporter's counts):**
+  answered/asked per UTC day Nov 21–27: 17/32, 45/59, 9/18, 20/36, 21/30,
+  17/32, 2/13. Not yet investigated; next "refresh".
 - **Shipped 2026-11-15 (user):** (1) calendar scan 4 → 2 runs a day (02:37, 14:37 UTC) to ease Google's answer rate (56–71% Nov 13–15); `GF_DAILY_LOOKUPS` stays 60. Check the answer rate after 2–3 days; next step if still low: 60 → 40. (2) New deal email: card per deal (route, fare vs usual, dates, airline/stops, a bar placing the fare in Google's typical range), names from `routes/places.json`, and "price when we checked; the button shows today's price" (all 3 wrong verdicts were "a cheaper fare exists"). Optional `REVIEW_URL` secret adds a "rate them" link to the footer; the user sets it.
 - **Verdicts 2026-11-15:** AMD→AMS rated **good**. BOM→IST Apr 1–4 ₹26,250 and COK→BJS Nov 25–Dec 2 ₹108,424 rated **wrong**, note "deal exists but there are cheaper deals". Both fares were real (the user's Google page showed the same flights). BOM→IST: the same Kuwait Airways flight had dropped to ₹23,152 by Nov 15 12Z. COK→BJS: Malaysia Airlines ₹84,080 via KUL, 17 h 25 min layover, lands at Daxing (PKX), not shown at our check (our confirm step requires the cheapest fare to reproduce within 5%, so it most likely appeared later; not verified against `gf_raw`). The user's "wrong" here means "not the cheapest now", not "not real". CCU→FRA Jan 24–28 ₹58,831 (emailed Nov 1) then rated **wrong**, note "deal doesn't exist but there are cheaper deals" (on Nov 2 the user saw ₹55,190 for the same itineraries; laptop lookups then still priced ₹58,831). Since the Oct 12 fix, 19 Google deals rated: 15 good, 1 not for me, 3 wrong, all three "a cheaper fare exists", none a fare that was never there as far as we can show. **User, 2026-11-15:** COK→BJS should not count as wrong (the cheaper fare is a much worse flight: 17 h layover, other airport); the review page still says wrong, and verdicts are never overwritten by us. Counted: 16 not wrong of 19, 2 wrong (CCU→FRA, BOM→IST). Pattern to fix: we email a price, then a cheaper one shows up (price drops later, or a price we don't see).
 - **Refresh 2026-11-15:** emailed and added to the review page: **AMD→AMS Dec 23–30 ₹65,943** (Etihad via AUH, usual ₹79,570, range ₹68,000–110,000; Nov 15) and **COK→BJS Nov 25–Dec 2 ₹108,424** (Singapore Airlines via SIN, usual ₹165,406, narrow range ₹160,000–175,000; Nov 14), **both found by the calendar scan**; BOM→IST Apr 1–4 ₹26,250 (Kuwait Airways via KWI, usual ₹37,200; Nov 14) from discovery. None has Travelpayouts data, so all three rest on Google alone. Since Nov 14 21Z: calendar leads 8 lookups → 1 candidate → 1 deal; discovery 7 → 0. Calendar scans returned dates for 7–8 of 12 routes a day (runs fired 2–3 times a day, not 4). Cross-check worked: two Travelpayouts TRV→CMB fares (₹20,441–20,741) were ₹26,586 on Google, marked gone, not emailed. **Google answers worse:** 71% (Nov 13), 56% (Nov 14), 64% (Nov 15 by 11Z), already at 60/day; hourly view shows partial blocks most hours. Travelpayouts complete (now 599 calls a day with the 164 new routes); all runs green. Pending: email redesign (built, uncommitted, awaiting the user's review); decide on answer rate (step to 40/day, or slow the calendar scan).
