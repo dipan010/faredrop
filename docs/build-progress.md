@@ -28,7 +28,7 @@ Status values: not started · in progress · blocked · done.
 | 0 | Canvas → written UI spec | — | done | phase-0-ui-spec | 2026-11-19 | 2026-11-19 |
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
-| 3 | Exporter | 0 | in progress | phase-3-exporter | 2026-11-28 | |
+| 3 | Exporter | 0 | done | phase-3-exporter | 2026-11-28 | 2026-11-28 |
 | 4 | Read-only site live | 2, 3 | not started | | | |
 | 5 | Product API core | 3 | not started | | | |
 | 6 | Account pages | 4, 5 | not started | | | |
@@ -68,7 +68,7 @@ Phase 3 · Exporter (prompt in `docs/build-plan.md`; contract in `docs/lld.md`
   faredrop-2026-11-27T1942Z) is schema-valid, passes
   `tools/check_fixture.py` with 0 failures, and holds only allowlisted
   routes; `gf.yml` step added. Web: `astro check` 0 errors, 29 Playwright
-  tests pass with the extended fixture. Still owed: step 6 and CI.
+  tests pass with the extended fixture. CI run 46063362778 green on 905d478.
 
 Real export, 2026-11-27 20:17Z (scratch copy, not committed): 9 deals
 (2 live, 5 stale, 2 ended), 8 groups, 37 route prices. 40 Google-confirmed
@@ -101,8 +101,8 @@ Things only the owner can do (accounts, secrets, domain, purchases, approvals,
 product decisions). Each item says exactly what to do and which phase waits.
 
 - **Merge when ready:** `docs/product-design`, `phase-0-ui-spec`,
-  `phase-1-foundations` and `phase-2-public-pages` are pushed but not merged
-  into `main`.
+  `phase-1-foundations`, `phase-2-public-pages` and `phase-3-exporter` are
+  pushed but not merged into `main`.
 - **Before phase 6** (`docs/ui-spec.md` §7):
   - G15/G42: whether Free gets any instant alerts, and whether sign-up starts
     a 14-day trial. These set the setup defaults and My alerts limits.
@@ -270,6 +270,9 @@ Decisions made during the build, newest first, with who decided.
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
 
+- 2026-11-28 · 3 · Phase 3 done: owner said "lets go .. lets build till
+  phase 5" (taken as option 1 for step 6 and OK to commit); committed
+  905d478, pushed, CI green. Phase 4 next.
 - 2026-11-28 · 3 · Started phase 3 on `phase-3-exporter` (from
   `phase-2-public-pages`, `origin/main` merged in as b2206c4).
   - Built `src/export_rules.py` (notify now uses its near-duplicate split,
