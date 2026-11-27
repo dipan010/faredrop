@@ -7,8 +7,8 @@ import { filterDeals, PAGE_SIZE } from './query';
 
 export const sample: Snapshot = validateSnapshot(raw);
 
-export function fixtureSource(snap: Snapshot = sample): DataSource {
-  const now = new Date(snap.generated_at);
+export function fixtureSource(snap: Snapshot = sample, at?: Date): DataSource {
+  const now = at ?? new Date(snap.generated_at);
   return {
     now: () => now,
     snapshot: async () => snap,

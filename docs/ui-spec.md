@@ -1199,6 +1199,8 @@ Checked first:
   - use `broken` when `range_high > 2.5 × usual`;
   - set the cap to `ceil(1.1 × usual / 10,000) × 10,000`, which gives ₹60,000
     for GOX-BKK.
+  **Closed 2026-11-28 (phase 4):** static map in `web/src/data/places.ts`
+  (25 destinations plus the stop airports seen so far).
 - **G7 · lld:** the canvas shows GOI-CMB's usual as "~₹39,000", an estimate,
   but the snapshot has no estimate flag. Resolution: add
   `usual_is_estimate: bool` to the §3 deal. The engine knows when Google gave
@@ -1509,6 +1511,8 @@ Checked first:
   page, `/og/:deal_id/` (noindex, unlinked); `og:image` already points at
   `/og/:deal_id.png`. Resolution: phase 5 renders the PNG from that design
   (free: Satori + resvg in the Worker, or render at export time).
+  **Closed 2026-11-28 (phase 4):** rendered at build time by
+  `web/src/pages/og/[id].png.ts` (satori + resvg in Node).
 - **G57 · spec:** the feed shows one card per `group_id` (the biggest saving
   leads; the others become its "also this cheap on" chips), and the H1
   counts cards, not deals. The spec implied this but didn't say it.

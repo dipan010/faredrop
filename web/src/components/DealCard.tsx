@@ -129,8 +129,10 @@ export default function DealCard({ deal: d, variant = 'feed', now, href, group =
       <DateChips dates={group} />
       <div class="fd-deal__foot">
         <Freshness checkedAt={d.checked_at} now={now} stale={d.status === 'stale'} />
-        <button type="button" class="fd-btn fd-btn--quiet" onClick={onHide}>Not interested</button>
-        <a class="fd-btn fd-btn--primary fd-btn--40" href={link} aria-label={`See deal: ${from} to ${to}`}>See deal</a>
+        <span class="fd-deal__acts">
+          <button type="button" class="fd-btn fd-btn--quiet" onClick={onHide}>Not interested</button>
+          <a class="fd-btn fd-btn--primary fd-btn--40" href={link} aria-label={`See deal: ${from} to ${to}`}>See deal</a>
+        </span>
       </div>
     </article>
   );

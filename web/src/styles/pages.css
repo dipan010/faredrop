@@ -236,10 +236,11 @@
 .fd-btn.fd-btn--outline-soft:hover { color: var(--ink); border-color: var(--ink2); }
 
 .fd-share__price .fd-pill { align-self: center; }
-/* Feed cards: keep freshness, Not interested and See deal on one line. */
-.fd-feed__grid .fd-deal__foot { flex-wrap: nowrap; }
-.fd-feed__grid .fd-fresh { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.fd-feed__grid .fd-deal__foot .fd-btn { white-space: nowrap; flex: none; }
+/* Feed cards: Not interested and See deal stay together; when "Checked 4
+   days ago" leaves no room they move to their own line, never truncated. */
+.fd-deal__acts { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
+.fd-deal__acts .fd-btn { white-space: nowrap; }
+.fd-feed__grid .fd-fresh { white-space: nowrap; }
 /* Phone deal page, in the PhoneDeal board's order: price, flight and the
    aside's cards, then the checks and the timeline. */
 @media (max-width: 640px) {

@@ -34,7 +34,8 @@ credentials*
 # The re-check's own interpreter; rebuild from requirements-verify.txt.
 .venv/
 
-# The product snapshot written by src/export.py: real deal data, never
-# committed (the repo is public). It reaches the site through deploys.
+# The product snapshot written by src/export.py lands in data/ (ignored
+# above). These guard against a copy dropped into the site's public folder,
+# which would also clash with web/src/pages/deals.json.ts.
 web/public/deals.json
-web/public/deals.tmp
+data/deals.tmp

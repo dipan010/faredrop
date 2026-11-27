@@ -4,20 +4,17 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-28 (phase 3: built and tested; owner decides step 6)
+Last updated: 2026-11-28 (phase 4 built, blocked on Cloudflare setup; phase 5 next)
 
 ## Now
 
-- **Current phase:** 3 · Exporter
-- **Status:** in progress
-- **Branch:** `phase-3-exporter`, cut from `phase-2-public-pages` (not yet
-  merged) with `origin/main` merged in (b2206c4, local).
-- **Next step:** the owner picks how deals.json reaches the site (step 6,
-  options under "Blocked on owner"). Then, with the owner's OK, commit on
-  `phase-3-exporter`, push, run `check.yml` on the branch by hand
-  (`gh workflow run check.yml --ref phase-3-exporter`) and mark phase 3 done.
-- **Blocked on owner:** step 6, how deals.json reaches the site (see
-  "Blocked on owner"). Phase 6 needs G15/G42 decided.
+- **Current phase:** 5 · Product API core (phase 4 built, waiting on the
+  owner's Cloudflare setup and a merge to `main`)
+- **Status:** phase 4 blocked on owner; phase 5 in progress
+- **Branches:** `phase-4-site-live` (from `phase-3-exporter`);
+  `phase-5-api-core` (from `phase-4-site-live`).
+- **Next step:** phase 5 checklist below.
+- **Blocked on owner:** phase 4's Cloudflare steps (see "Blocked on owner").
 
 ## Phases
 
@@ -29,7 +26,7 @@ Status values: not started · in progress · blocked · done.
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
 | 3 | Exporter | 0 | done | phase-3-exporter | 2026-11-28 | 2026-11-28 |
-| 4 | Read-only site live | 2, 3 | not started | | | |
+| 4 | Read-only site live | 2, 3 | blocked | phase-4-site-live | 2026-11-28 | |
 | 5 | Product API core | 3 | not started | | | |
 | 6 | Account pages | 4, 5 | not started | | | |
 | 7 | Matching and sending | 5, 6 | not started | | | |
@@ -39,48 +36,60 @@ Status values: not started · in progress · blocked · done.
 
 ## Current phase checklist
 
-Phase 3 · Exporter (prompt in `docs/build-plan.md`; contract in `docs/lld.md`
-§2–3). Engine rules from CLAUDE.md apply: read-only on the DB, no secrets.
+### Phase 4 · Read-only site live (built 2026-11-28; deploy blocked on owner)
 
-- [x] 1. `src/export_rules.py`: pure allowlists, region map, status rule,
-  deal_id/group_id, the near-duplicate predicate shared with `notify.py`
-  (behaviour unchanged, existing tests prove it).
-- [x] 2. `src/export.py`: read-only DB (`mode=ro`), lld 2.2 selection incl.
-  recently re-checked deals, one row per deal_id, gf_quote join,
-  route_prices, card_html via `notify._card` (dtd recomputed), writes
-  `web/public/deals.json` (git-ignored), optional HMAC POST.
-  Also closes gaps G7 (`usual_is_estimate`), G8 (`found_by`), G36
-  (`pipeline.dup_rule`), G26 (`ops` counts), G55 (owner verdicts).
-- [x] 3. `api/schema/snapshot.schema.json`; export.py validates its output
-  (stdlib checker, no new dependency).
-- [x] 4. `tests/test_export.py` (token-free fixture DB): allowlist, status,
-  grouping, no gf_cal_* data, schema-valid, DB unchanged; added to
-  `check.yml`.
-- [x] 5. `gf.yml`: export step after notify, before the history push,
-  non-blocking, no ingest env yet.
-- [x] 6. How deals.json reaches the site: check Cloudflare Pages' current
-  free limits, report them, owner decides.
-- [x] 7. Run both test files; run export.py on a decrypted scratch copy of
-  the production DB and report what it would publish (also through
-  `tools/check_fixture.py`).
-- [x] Done when (verified 2026-11-28): `tests/test_export.py` 27 checks
-  and `tests/test_pipeline.py` pass; the real export (snapshot
-  faredrop-2026-11-27T1942Z) is schema-valid, passes
-  `tools/check_fixture.py` with 0 failures, and holds only allowlisted
-  routes; `gf.yml` step added. Web: `astro check` 0 errors, 29 Playwright
-  tests pass with the extended fixture. CI run 46063362778 green on 905d478.
+- [x] 1. Real data adapter: `web/src/data/source.ts` builds every page from
+  `FAREDROP_SNAPSHOT` (the export) and serves it as `/deals.json`; the
+  fixture stays the default for tests. `PUBLIC_FD_CLOCK=real` switches the
+  clock. The exporter now writes `data/deals.json` (not `web/public/`, which
+  would clash with the `/deals.json` page).
+- [x] 2. Data-is-behind banner reads the snapshot's `pipeline.last_gf_at`
+  against the real clock; static pages recompute "Checked X ago" in the
+  browser from `data-checked-at` (builds happen at most daily when nothing
+  changes).
+- [x] 3. Shared pages and preview PNGs for real deal_ids at build time:
+  `/og/:id.png` with satori 0.63.2 + resvg 2.6.2 (free, in Node; G56
+  closed). Destination and stop-city names: static map (G3 closed).
+- [x] 4. Deploy: `.github/workflows/site.yml` runs after each gf run, takes
+  the newest `deals` artifact (gf.yml uploads it), redeploys with wrangler
+  4.159.0 only when deals changed or the live copy is 20 h old
+  (`web/scripts/should-deploy.mjs`), and checks the build first
+  (`web/scripts/check-deploy-build.mjs`). Without the Cloudflare secrets it
+  builds and stops. check.yml builds from an external snapshot too.
+- [ ] 5. Watch two pipeline runs end to end, and a missed run showing the
+  stale banner. Needs the owner's Cloudflare setup and the branches merged
+  into `main` (scheduled workflows run only from `main`).
+- [ ] Done when: public site shows live, allowlisted deals and updates after
+  each run; tests pass; STATUS.md says product phase 1 shipped.
 
-Real export, 2026-11-27 20:17Z (scratch copy, not committed): 9 deals
-(2 live, 5 stale, 2 ended), 8 groups, 37 route prices. 40 Google-confirmed
-deals in the DB, 33 on allowlisted routes, most older than the 14-day window.
-Live: BOM→SGN 8–14 Apr ₹27,528 (−23%, via HAN), HYD→SGN 10–17 Dec ₹36,349
-(−15%). Stale (checked 3–9 days ago): HYD→SGN 31 Dec ₹27,214 (−36%),
-BOM→IST 1–4 Apr ₹26,250 (owner_verdict wrong), BLR→IST 2–6 Apr ₹30,792,
-HYD→TYO 30 Dec ₹52,778, HYD→SGN 1–8 Dec ₹32,162. Ended: GOX→SHJ ×2 (Google
-says gone; two trips 20–24 and 20–25 Feb, one group). 4 of 9 were found by
-the calendar scan.
+Verified locally 2026-11-28: built from the real export (9 deals) and from
+the fixture; `check-deploy-build.mjs` ok on both; screenshots of the feed and
+a deal page on real data look right; `astro check` 0 errors; 29 Playwright
+tests pass; engine tests pass.
+
+### Phase 5 · Product API core
+
+(filled when phase 5 starts)
 
 ## Blocked on owner
+
+- **Phase 4: put the site on Cloudflare Pages (2026-11-28).** All free.
+  1. Create a Cloudflare account (free plan) if you don't have one.
+  2. Workers & Pages → Create → Pages → "Use direct upload" (not Git).
+     Name the project `faredrop` (if taken, any name; use it below). Upload
+     any small folder once to create it, or skip if the dashboard lets you.
+     The address is `https://<name>.pages.dev`.
+  3. My Profile → API Tokens → Create Token → Custom token: permission
+     Account · Cloudflare Pages · Edit, for your account only. Copy it.
+  4. Your account ID: the dashboard's right-hand side on Workers & Pages, or
+     the URL after `dash.cloudflare.com/`.
+  5. GitHub → repo Settings → Secrets and variables → Actions:
+     - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+     - Variables (tab "Variables"): `PAGES_PROJECT` = the project name,
+       `SITE_URL` = `https://<name>.pages.dev`.
+  6. Say "merge": the build branches (product design, phases 0–4) go into
+     `main`, because GitHub runs scheduled workflows (gf, site) only from
+     `main`. Then I watch two runs end to end.
 
 - **Phase 3 step 6 (2026-11-28): how deals.json reaches the site.** Cloudflare
   Pages Free: 500 builds a month, one at a time; the docs don't say whether
@@ -269,6 +278,12 @@ Decisions made during the build, newest first, with who decided.
 
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
+
+- 2026-11-28 · 4 · Built phase 4 on `phase-4-site-live`: real-data
+  adapter, client-side freshness, build-time preview PNGs, full city names,
+  site.yml deploy with change detection, deploy-build checks in CI. Tested
+  locally on the real export. Stopped at the owner's Cloudflare setup and
+  the merge to `main`; moving on to phase 5 meanwhile (it needs only 3).
 
 - 2026-11-28 · 3 · Phase 3 done: owner said "lets go .. lets build till
   phase 5" (taken as option 1 for step 6 and OK to commit); committed

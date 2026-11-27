@@ -64,6 +64,17 @@ jobs:
         continue-on-error: true
         run: python3 src/export.py || echo "::warning::export failed"
 
+      # site.yml picks this up and redeploys the site when the deals changed.
+      - name: Hand the snapshot to the site
+        if: always() && hashFiles('data/deals.json') != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: deals
+          path: data/deals.json
+          retention-days: 2
+          if-no-files-found: ignore
+
       # Only when this run made Google requests: after the day's budget is
       # spent, the remaining hourly runs store nothing.
       - name: Store the history

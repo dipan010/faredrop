@@ -1,6 +1,5 @@
-// Display names. Origins and the canvas's destinations are from
-// docs/ui-spec.md §2; the rest of the 25 destinations will come from the
-// engine's place names (gap G3) and fall back to the code until then.
+// Display names. Origins are from docs/ui-spec.md §2; destinations and stop
+// cities are a static map (gap G3, closed in phase 4).
 import type { Airport, Region } from './types';
 
 export const ORIGIN_CITY: Record<Airport, string> = {
@@ -26,17 +25,58 @@ export const CITY_AIRPORTS: Record<string, Airport[]> = {
 };
 
 export const DEST_CITY: Record<Airport, string> = {
-  SGN: 'Ho Chi Minh City',
-  BKK: 'Bangkok',
-  FRA: 'Frankfurt',
-  BAH: 'Bahrain',
-  CMB: 'Colombo',
+  // The 25 product destinations (export allowlist), names as in
+  // routes/places.json (gap G3: a static map, since the set is fixed).
   DXB: 'Dubai',
-  SHJ: 'Sharjah',
-  // Stop cities shown on the canvas's deal pages.
-  HYD: 'Hyderabad',
   AUH: 'Abu Dhabi',
+  SHJ: 'Sharjah',
+  DOH: 'Doha',
+  MCT: 'Muscat',
+  BAH: 'Bahrain',
   KWI: 'Kuwait City',
+  SIN: 'Singapore',
+  KUL: 'Kuala Lumpur',
+  BKK: 'Bangkok',
+  HKT: 'Phuket',
+  DPS: 'Bali',
+  SGN: 'Ho Chi Minh City',
+  CMB: 'Colombo',
+  MLE: 'Malé',
+  KTM: 'Kathmandu',
+  HKG: 'Hong Kong',
+  TYO: 'Tokyo',
+  SEL: 'Seoul',
+  LON: 'London',
+  PAR: 'Paris',
+  FRA: 'Frankfurt',
+  AMS: 'Amsterdam',
+  IST: 'Istanbul',
+  SYD: 'Sydney',
+  // Connecting airports seen in Google's itineraries (to 2026-11-27), for
+  // "You change planes in …". Unknown ones fall back to the code.
+  AMD: 'Ahmedabad',
+  BLR: 'Bengaluru',
+  BOM: 'Mumbai',
+  BWN: 'Bandar Seri Begawan',
+  CCU: 'Kolkata',
+  COK: 'Kochi',
+  DAC: 'Dhaka',
+  DEL: 'Delhi',
+  DMK: 'Bangkok (Don Mueang)',
+  FCO: 'Rome',
+  GYD: 'Baku',
+  HAN: 'Hanoi',
+  HEL: 'Helsinki',
+  HYD: 'Hyderabad',
+  JED: 'Jeddah',
+  LHR: 'London',
+  MAA: 'Chennai',
+  MNL: 'Manila',
+  PNQ: 'Pune',
+  RUH: 'Riyadh',
+  TPE: 'Taipei',
+  TRV: 'Thiruvananthapuram',
+  ZRH: 'Zurich',
 };
 
 /** LLD §4 region map. */

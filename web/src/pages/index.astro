@@ -8,9 +8,10 @@ import Footer from '../components/Footer.astro';
 import DealCard from '../components/DealCard';
 import { Tick } from '../components/icons';
 import RecentDeals from '../islands/RecentDeals';
-import { dateRange, destCity, fixtureSource, originCity } from '../data';
+import { dateRange, destCity, originCity } from '../data';
+import { siteSource } from '../data/source';
 
-const src = fixtureSource();
+const src = siteSource();
 const snap = await src.snapshot();
 const now = src.now();
 // Hero teaser: an example alert. Front: the best non-stop live deal;

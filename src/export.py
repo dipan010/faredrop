@@ -4,8 +4,9 @@
 
 Reads the engine database READ-ONLY (sqlite mode=ro: no schema, no
 migrations, no WAL pragma), so it can't affect collection, --reparse or
-dbstore.py's size guards. Writes web/public/deals.json (git-ignored: real
-data never goes into the public repo) and, only when FAREDROP_INGEST_URL and
+dbstore.py's size guards. Writes data/deals.json (git-ignored: real data
+never goes into the public repo; gf.yml hands it to site.yml, which builds
+the site from it) and, only when FAREDROP_INGEST_URL and
 FAREDROP_INGEST_KEY are both set, POSTs the same snapshot, gzip-compressed and
 HMAC-signed, to the product's /internal/ingest. Neither value is ever printed.
 
@@ -36,7 +37,7 @@ import config
 import export_rules as rules
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "web" / "public" / "deals.json"
+OUT = ROOT / "data" / "deals.json"
 SCHEMA_FILE = ROOT / "api" / "schema" / "snapshot.schema.json"
 VERDICTS_FILE = ROOT / "routes" / "verdicts.json"
 WINDOW_DAYS = 14

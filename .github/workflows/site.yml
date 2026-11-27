@@ -1,0 +1,101 @@
+# The public site (build phase 4): after each gf run, build web/ from that
+# run's exported snapshot and deploy it to Cloudflare Pages, but only when
+# the deals changed or the live copy is a day old (owner, 2026-11-28; Pages
+# Free allows 500 builds a month and gf runs ~720 times). Nothing here reads
+# the engine database or touches the data release.
+#
+# Needs (set by the owner; until then the job builds and stops before
+# deploying):
+#   secrets   CLOUDFLARE_API_TOKEN   token with "Cloudflare Pages: Edit"
+#             CLOUDFLARE_ACCOUNT_ID
+#   variables PAGES_PROJECT          e.g. faredrop
+#             SITE_URL               e.g. https://faredrop.pages.dev
+name: site
+
+on:
+  workflow_run:
+    workflows: [gf]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if the deals haven't changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read            # read the gf run's "deals" artifact
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The newest "deals" artifact from any gf run (the triggering run may
+      # have had nothing new to export).
+      - name: Fetch the newest snapshot
+        id: snap
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=deals&per_page=1" \
+               -q '.artifacts[0] | select(.expired == false) | .id')
+          if [ -z "$id" ]; then echo "::notice::no deals artifact yet"; exit 0; fi
+          gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > /tmp/deals.zip
+          unzip -o -q /tmp/deals.zip -d /tmp/snap
+          echo "path=/tmp/snap/deals.json" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.snap.outputs.path
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Deploy needed?
+        id: decide
+        if: steps.snap.outputs.path
+        working-directory: web
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            printf 'deploy=true\nreason=forced\n' >> "$GITHUB_OUTPUT"
+          elif [ -z "$SITE_URL" ]; then
+            printf 'deploy=true\nreason=no SITE_URL yet\n' >> "$GITHUB_OUTPUT"
+          else
+            node scripts/should-deploy.mjs "${{ steps.snap.outputs.path }}" "$SITE_URL" >> "$GITHUB_OUTPUT"
+          fi
+          grep -h reason= "$GITHUB_OUTPUT" | tail -1
+
+      - name: Build
+        if: steps.decide.outputs.deploy == 'true'
+        working-directory: web
+        env:
+          FAREDROP_SNAPSHOT: ${{ steps.snap.outputs.path }}
+          PUBLIC_FD_CLOCK: real
+        run: |
+          npm ci
+          npm run build
+          node scripts/check-deploy-build.mjs dist "$FAREDROP_SNAPSHOT"
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.decide.outputs.deploy == 'true'
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.PAGES_PROJECT }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$PAGES_PROJECT" ]; then
+            echo "::notice::Cloudflare isn't set up yet (secrets/variables missing); built but not deployed"
+            exit 0
+          fi
+          npx wrangler pages deploy dist --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true

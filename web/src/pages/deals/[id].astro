@@ -13,19 +13,20 @@ import WatchRoute from '../../components/WatchRoute';
 import { ChevronLeft } from '../../components/icons';
 import { DealAside, PhoneBookBar, PhoneShareButton } from '../../islands/DealActions';
 import {
-  checkedLabel, dateRange, destCity, fixtureSource, flightDate, inr, isFresh, nightsLabel,
+  checkedLabel, dateRange, destCity, flightDate, inr, isFresh, nightsLabel,
   originCity, originCityLong, pct, stopsLong, tripKind, TRIP_LABEL, watchTarget, usualText,
 } from '../../data';
 import type { SnapshotDeal } from '../../data';
 import { aboutStop, checks, priceSection, timeline } from '../../data/dealCopy';
+import { siteSource } from '../../data/source';
 
 export async function getStaticPaths() {
-  const src = fixtureSource();
+  const src = siteSource();
   const snap = await src.snapshot();
   return snap.deals.map((d) => ({ params: { id: d.deal_id } }));
 }
 
-const src = fixtureSource();
+const src = siteSource();
 const detail = (await src.deal(Astro.params.id!))!;
 const d: SnapshotDeal = detail.deal;
 const snap = await src.snapshot();
@@ -93,7 +94,7 @@ const title = ended ? `${route}: deal ended · faredrop` : `${route} ${inr(d.pri
         <div class="fd-dealhead__left">
           <div class="fd-dealhead__chips">
             <span class="fd-chipline fd-chipline--good">Price checked twice</span>
-            <span class={'fd-chipline fd-only-wide' + (stale || !isFresh(d.checked_at, now) ? ' fd-chipline--warn' : '')}>{lastChecked}</span>
+            <span class={'fd-chipline fd-only-wide' + (stale || !isFresh(d.checked_at, now) ? ' fd-chipline--warn' : '')}><span data-checked-at={d.checked_at} data-ago-prefix="Last checked">{lastChecked}</span></span>
           </div>
           <h1>
             <span class="fd-only-wide">{d.origin} <span class="fd-arrow" aria-hidden="true">→</span><span class="visually-hidden"> to </span> {d.destination}</span>

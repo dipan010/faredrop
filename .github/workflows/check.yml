@@ -67,6 +67,16 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Gallery accessibility (builds the site first)
         run: npm test
+      - name: Builds from an external snapshot, as the deploy does
+        run: |
+          python3 - <<'PY'
+          import json, datetime
+          s = json.load(open("../docs/fixtures/snapshot.sample.json"))
+          s["generated_at"] = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+          json.dump(s, open("/tmp/deals.json", "w"))
+          PY
+          FAREDROP_SNAPSHOT=/tmp/deals.json PUBLIC_FD_CLOCK=real SITE_URL=https://example.pages.dev npm run build
+          node scripts/check-deploy-build.mjs dist /tmp/deals.json
       - name: Keep the report when tests fail
         if: failure()
         uses: actions/upload-artifact@v4

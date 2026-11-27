@@ -45,7 +45,7 @@ export function Freshness({ checkedAt, now, stale }: { checkedAt: string; now: D
   return (
     <span class={'fd-fresh' + (fresh ? '' : ' fd-fresh--old') + (stale ? ' fd-fresh--stale' : '')}>
       <span class="fd-fresh__dot" aria-hidden="true" />
-      {checkedLabel(checkedAt, now)}
+      <span data-checked-at={checkedAt} data-ago-prefix="Checked">{checkedLabel(checkedAt, now)}</span>
     </span>
   );
 }

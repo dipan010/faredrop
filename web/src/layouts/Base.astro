@@ -16,6 +16,10 @@ interface Props {
   noindex?: boolean;
 }
 const { title, description, bodySize = 15, og, noindex } = Astro.props;
+// Static pages are built when the deals change (at least daily), so "checked
+// 5 h ago" would go stale between builds; on real data it is recomputed in
+// the browser from data-checked-at (same wording as format.ts checkedLabel).
+const realClock = import.meta.env.PUBLIC_FD_CLOCK === 'real';
 ---
 <!doctype html>
 <html lang="en-IN">
@@ -47,5 +51,23 @@ const { title, description, bodySize = 15, og, noindex } = Astro.props;
   </head>
   <body style={bodySize === 16 ? 'font-size:16px' : undefined}>
     <slot />
+    {realClock && (
+      <script is:inline>
+        (function () {
+          function age(iso) {
+            var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+            if (m < 60) return Math.max(1, m) + ' min ago';
+            var h = Math.round(m / 60);
+            if (h < 24) return h + ' h ago';
+            var d = Math.round(h / 24);
+            return d <= 1 ? 'yesterday' : d + ' days ago';
+          }
+          document.querySelectorAll('[data-checked-at]').forEach(function (el) {
+            var iso = el.getAttribute('data-checked-at');
+            if (iso && !isNaN(Date.parse(iso))) el.textContent = el.getAttribute('data-ago-prefix') + ' ' + age(iso);
+          });
+        })();
+      </script>
+    )}
   </body>
 </html>

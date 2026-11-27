@@ -6,6 +6,9 @@ import preact from '@astrojs/preact';
 
 export default defineConfig({
   output: 'static',
+  // The deploy sets SITE_URL (the pages.dev address, later the domain) for
+  // absolute Open Graph links.
+  site: process.env.SITE_URL || undefined,
   integrations: [preact()],
   vite: {
     // The sample fixture lives in ../docs/fixtures; let Vite read it.

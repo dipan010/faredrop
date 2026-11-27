@@ -7,14 +7,15 @@ import Logo from '../../components/Logo.astro';
 import ThemeSwitch from '../../components/ThemeSwitch';
 import { CopyLink } from '../../islands/ShareParts';
 import {
-  bookingUrl, checkedLabel, dateRange, destCity, fixtureSource, inr, nightsLabel, originCity, pct, stopsShort,
+  bookingUrl, checkedLabel, dateRange, destCity, inr, nightsLabel, originCity, pct, stopsShort,
 } from '../../data';
+import { siteSource } from '../../data/source';
 
 export async function getStaticPaths() {
-  const snap = await fixtureSource().snapshot();
+  const snap = await siteSource().snapshot();
   return snap.deals.map((d) => ({ params: { id: d.deal_id } }));
 }
-const src = fixtureSource();
+const src = siteSource();
 const { deal: d } = (await src.deal(Astro.params.id!))!;
 const now = src.now();
 const route = `${originCity(d.origin)} → ${destCity(d.destination)}`;
@@ -49,7 +50,7 @@ const fromGoa = d.origin === 'GOI' || d.origin === 'GOX';
           </div>
           {ended
             ? <span class="fd-share__live fd-share__live--ended">Deal ended</span>
-            : <span class="fd-share__live"><span class="fd-fresh__dot" aria-hidden="true" />Still live · {checkedLabel(d.checked_at, now).replace('Checked', 'checked')}</span>}
+            : <span class="fd-share__live"><span class="fd-fresh__dot" aria-hidden="true" /><span data-checked-at={d.checked_at} data-ago-prefix="Still live · checked">Still live · {checkedLabel(d.checked_at, now).replace('Checked', 'checked')}</span></span>}
         </div>
         <div class="fd-share__price">
           {ended ? <s class="fd-price__now">{inr(d.price)}</s> : <span class="fd-price__now">{inr(d.price)}</span>}

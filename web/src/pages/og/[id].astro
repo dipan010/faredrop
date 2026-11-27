@@ -5,13 +5,14 @@
 import '../../styles/tokens.css';
 import '../../styles/base.css';
 import '../../styles/pages.css';
-import { dateRange, destCity, fixtureSource, inr, originCity, pct, stopsShort } from '../../data';
+import { dateRange, destCity, inr, originCity, pct, stopsShort } from '../../data';
+import { siteSource } from '../../data/source';
 
 export async function getStaticPaths() {
-  const snap = await fixtureSource().snapshot();
+  const snap = await siteSource().snapshot();
   return snap.deals.filter((d) => d.status !== 'ended').map((d) => ({ params: { id: d.deal_id } }));
 }
-const { deal: d } = (await fixtureSource().deal(Astro.params.id!))!;
+const { deal: d } = (await siteSource().deal(Astro.params.id!))!;
 const meta = [dateRange(d.depart_date, d.return_date), stopsShort(d.stops), 'return'].filter(Boolean).join(' · ');
 ---
 <!doctype html>
