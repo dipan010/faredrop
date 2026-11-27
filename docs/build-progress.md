@@ -4,18 +4,17 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-19 (phase 1 done; phase 2 copy decided)
+Last updated: 2026-11-27 (phase 2: owner accepted the pages; commit and CI next)
 
 ## Now
 
-- **Current phase:** 2 · Public pages on fixtures (phase 1 done 2026-11-19)
-- **Status:** not started
-- **Branch:** `phase-2-public-pages`, to be created from `phase-1-foundations`
-  (none of phases 0–1 is merged to `main` yet)
-- **Next step:** when phase 2 starts, fill this checklist from its prompt in
-  `docs/build-plan.md`. Build pages from the components in `web/src/components/`
-  and the copy in `docs/ui-spec.md` Appendix A. G53: keep `/dev/` out of
-  production.
+- **Current phase:** 2 · Public pages on fixtures
+- **Status:** in progress (started 2026-11-27)
+- **Branch:** `phase-2-public-pages`, from `phase-1-foundations` (a18a555;
+  phases 0–1 still not merged to `main`)
+- **Next step:** with the owner's OK, commit `web/` and `docs/` on
+  `phase-2-public-pages` and push; check the `check` and `web` jobs pass,
+  then mark phase 2 done.
 - **Blocked on owner:** nothing for phase 1. Phase 6 needs G15/G42 decided
   (see "Blocked on owner").
 - **Can run in parallel:** phase 3 (exporter) now; its inputs are gaps G3,
@@ -29,7 +28,7 @@ Status values: not started · in progress · blocked · done.
 |---|---|---|---|---|---|---|
 | 0 | Canvas → written UI spec | — | done | phase-0-ui-spec | 2026-11-19 | 2026-11-19 |
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
-| 2 | Public pages on fixtures | 1 | not started | | | |
+| 2 | Public pages on fixtures | 1 | in progress | phase-2-public-pages | 2026-11-27 | |
 | 3 | Exporter | 0 | not started | | | |
 | 4 | Read-only site live | 2, 3 | not started | | | |
 | 5 | Product API core | 3 | not started | | | |
@@ -45,48 +44,51 @@ Copied from the phase's prompt and "Done when" in `docs/build-plan.md` when the
 phase starts. Tick items as they are finished; add sub-items as work reveals
 them.
 
-- [x] 1. Scaffold `web/` (pinned exact: astro 7.4.5, @astrojs/preact 6.1.1,
-  preact 11.1.1, typescript 6.0.3, @astrojs/check 0.9.12, @playwright/test and
-  playwright-core 1.64.1, @axe-core/playwright 4.14.0, @fontsource inter and
-  space-grotesk 5.3.0; each the newest release at least 2 weeks old).
-  Cloudflare Pages free limits are in `web/README.md`, read from the docs.
-- [x] 2. `tokens.css` generated from the spec table. `npm run tokens`: all 36
-  tokens match in 3 blocks, and 46 contrast pairs pass, including the 3:1
-  for `--faint` (G31 → `#82858C`). Fonts are self-hosted via @fontsource
-  (G32). `:focus-visible` comes from the canvas. ThemeSwitch cycles
-  system/light/dark, stores the choice in localStorage inside try/catch, and
-  an inline head script sets it before first paint (G33).
-- [x] 3. C1–C31 are in `web/src/components/`: chrome in `.astro`, the rest in
-  Preact `.tsx`. The islands are chips, code input, switch, option cards,
-  booking panel and sheet, watch route, toast, accordion, bar chart and theme
-  switch.
-- [x] 4. `/dev/components` shows every component in a light and a dark
-  panel. Playwright screenshots were taken at 390 and 1440.
-- [x] 5. Playwright + axe (`web/tests/gallery.spec.ts`), 7 tests pass
-  locally:
-  - axe at 390 and 1440 in both page themes, with no rules disabled;
-  - no horizontal overflow;
-  - the email shell;
-  - the theme switch;
-  - the sheet's focus trap.
+- [x] 0. Page routes and shared layout: `/`, `/deals`, `/deals/[id]` (incl.
+  ended and gone), `/d/[id]`, `/privacy`, `/contact`; only phase-1
+  components; 390–1440, light and dark.
+- [x] 1. Feed: city chips, trip length, sort on fixture data; "Not
+  interested" + Undo as local state; paging after 12 cards; group chips
+  ("also this cheap on").
+- [x] 2. Deal page: price-range bar (normal, broken scale when range_high is
+  far above, comparison bars with no range); booking panel with the
+  exact-dates Google Flights link (`src/digest.py booking_url` format).
+- [x] 3. States: loading skeletons, couldn't-refresh with the last copy,
+  data-is-behind banner (fixture pipeline timestamps), ended, empty.
+- [x] 4. Save buttons and sign-in links render with "coming soon"
+  behaviour; no fake persistence.
+- [x] 5. Shared deal `/d/:id` with Open Graph tags and the 1200×630 preview
+  card design.
+- [x] 6. Playwright: landing → feed → filter → deal → booking panel; shared
+  page has OG tags; axe on every page in both themes.
+- [ ] Done when:
+  - [x] tests pass locally: 29 Playwright tests (22 new in
+    `web/tests/pages.spec.ts`, 7 gallery), `astro check` 0 errors, tokens ok.
+  - [ ] CI green (needs a push).
+  - [x] the owner compared the pages with the boards on 2026-11-27: "looks
+    fine to me". Any differences get raised later, as in phase 1.
+- Out of scope: real data, deployment, accounts.
 
-  The `web` job is added to `check.yml` and needs no secrets. Not yet run
-  on GitHub (it needs a push).
-- [x] 6. `web/src/data/`:
-  - LLD types (snapshot, API shapes) and the spec §2 formatters;
-  - a fixture adapter that validates against LLD §3 at build time (a broken
-    fixture fails `astro build`, which I tested);
-  - a fixture clock;
-  - an `apiSource` stub.
-- [x] Done when:
-  - [x] axe passes;
-  - [x] the CI job is green: run 44515248672 on 7713f18, both `check` and
-    `web` passed. The first run failed because `@types/node` was missing
-    (fixed).
-  - [x] the gallery matches the canvas side by side in both themes and both
-    widths. The owner looked on 2026-11-19 and said it "looks fine". They will
-    raise any differences once the product pages are built.
-- Out of scope: product pages, backend, deployment
+What was built (2026-11-27):
+- Pages: `/` (landing), `/deals/` (feed island), `/deals/[id]/` (range,
+  broken, none, ended), `404` (gone), `/d/[id]/` (OG tags), `/og/[id]/`
+  (preview design, G56), `/contact/`, `/privacy/`, stand-ins for
+  `/signin`, `/start`, `/plus`, `/saved`, `/alerts`, `/alerts/delete` (G54).
+- `/deals.json` is the fixture (phase 4 swaps in the export). The feed and
+  the landing's recent deals fetch it in the browser, so loading, couldn't
+  refresh (sessionStorage copy), no-copy and data-is-behind states are real.
+- Clock: `web/src/data/clock.ts` reads "now" from the snapshot in phase 2;
+  phase 4 sets `CLOCK = 'real'`.
+- Booking link = `bookingUrl()` in `web/src/data/format.ts`, same string as
+  `src/digest.py booking_url` (a test pins it).
+- Changed phase-1 components: DealCard `compact`/`row` meta now match the
+  Mobile and Expired boards ("14–18 Apr · Kuwait Airways, 1 stop · +2
+  dates", row shows −pct); `mini` can show "Ended"; SiteHeader app variant
+  shows "Sign in" when signed out; `serve.mjs` serves `404.html` like Pages.
+- Paging and group chips are tested with a test-only `/deals.json` built
+  from the fixture's rows (G34: nothing made up ships).
+
+Phase 1's finished checklist is in git history (commit 56946a0).
 
 ## Blocked on owner
 
@@ -112,6 +114,15 @@ product decisions). Each item says exactly what to do and which phase waits.
 Open problems found while building: failing tests, bugs, things that didn't
 work, surprises in the data. Each: date, phase, what happened, current state.
 Move to the decisions log or delete when resolved.
+
+- 2026-11-27 · 2 · The fixture has no group siblings and 6 live deals, so
+  paging and "also this cheap on" never show on the real pages yet. Tested
+  with a test-only snapshot; they'll show once phase 3's real export (or
+  owner-approved real rows, G34) arrives.
+- 2026-11-27 · 2 · Desktop feed filters wrap to two rows at 1440 (7 city
+  chips + Trip + Sort); the canvas shows 4 cities on one row. Fine with a
+  signed-in user's 1–5 cities; for the public feed, a city select instead of
+  7 chips is an option if the owner prefers one row.
 
 - 2026-11-19 · 1 · `npm audit` flags astro ≤ 7.4.6 (GHSA-r3h5-4585-7x3w,
   moderate). It is in `@astrojs/node`'s image endpoint, which a static Pages
@@ -143,6 +154,11 @@ Move to the decisions log or delete when resolved.
 
 Mismatches between the canvas, the specs and the code, or anything the plan
 didn't cover. Each: date, phase, the gap, proposed resolution.
+
+- 2026-11-27 · 2 · G54–G58 in `docs/ui-spec.md` §7 "Found in phase 2":
+  G54 copy with no board (owner OK needed), G55 owner verdicts in the
+  snapshot, G56 OG PNG rendering, G57 one card per group, G58 phone deal
+  page order.
 
 - 2026-11-15 · plan · Plus price, domain, email provider, and whether Free gets
   any instant alerts are undecided (needed by phases 5 and 9, not before).
@@ -181,6 +197,9 @@ didn't cover. Each: date, phase, the gap, proposed resolution.
 
 Decisions made during the build, newest first, with who decided.
 
+- 2026-11-27 · owner · Phase 2 pages accepted against the canvas ("looks fine
+  to me"), including the phase 2 stand-in copy (G54) as shown on the pages.
+
 - 2026-11-19 · owner · Phase 2 copy decided from a marketing pass: G9, G38,
   G39, G43, G44 and G51. The wording is in `docs/ui-spec.md` §7 under
   "Decided (owner, 2026-11-19)", and it overrides Appendix A.
@@ -201,6 +220,16 @@ Decisions made during the build, newest first, with who decided.
 
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
+
+- 2026-11-27 · 2 · Started and built phase 2 on `phase-2-public-pages`
+  (from `phase-1-foundations`).
+  - Read the boards for Landing, Main, Mobile, DealDetail, PhoneDeal,
+    Expired, ShareDeal, SharePreview, Contact and Privacy.
+  - Built every page in the phase prompt plus stand-ins (G54); 22 new
+    Playwright tests, all 29 pass; `astro check` clean.
+  - Stopped at the owner's visual check and the commit. Nothing committed.
+  - Not touched: the uncommitted email-redesign copies in `src/`, `tests/`
+    and `routes/` (already shipped on `main` as 3bcb1e0).
 
 - 2026-11-19 · 1 · Phase 1 done.
   - The owner accepted the gallery against the canvas.

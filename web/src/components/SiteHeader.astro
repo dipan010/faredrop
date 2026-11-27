@@ -58,6 +58,7 @@ const cur = (k: string) => (current === k ? 'page' : undefined);
           )}
           <ThemeSwitch client:load />
           {user && <a href="/alerts" class="fd-avatar" aria-label="Your account">{user.initial}</a>}
+          {!user && <a href="/signin" class="fd-header__signin">Sign in</a>}
         </div>
       </>
     )}

@@ -1480,6 +1480,42 @@ Checked first:
   including the fixture's CCU-FRA, which the owner rated wrong. Resolution:
   phase 4 excludes `src/pages/dev/` from production builds.
 
+### Found in phase 2 (2026-11-27)
+
+- **G54 · owner:** copy with no board, written for phase 2 (no accounts yet):
+  - Save (feed card, deal page, phone bar): toast "Saving deals needs an
+    account. Sign-in is coming soon."
+  - Stand-in pages for `/signin`, `/start`, `/plus`, `/saved`, `/alerts` and
+    `/alerts/delete` (header, footer and CTA links lead there), e.g. "Sign-in
+    is coming soon" / "Accounts aren't open yet. Every live deal is on the
+    site in the meantime, no sign-in needed." with "See today's deals".
+  - Contact "Send message": "Sending from this form is coming soon. Please
+    email us instead." (no fake "Message sent", G23). Privacy "Download my
+    data": "Downloads need an account. Sign-in is coming soon."
+  - Feed with no data at all (States 2, no copy): "We couldn't load deals" /
+    "Check your connection and try again. Nothing is lost: deals are kept for
+    days." with "Try again".
+  - Landing: a "See every live deal →" link under "Fares we caught recently".
+    The public header has no Deals link, so without it the feed is
+    unreachable from the landing page.
+
+  Resolution: owner approves or rewords; the stand-ins go away as phases 6–9
+  build the real pages.
+- **G55 · lld:** "leave out deals the owner rated wrong" (G43) needs verdicts
+  in the snapshot. Resolution: phase 3's exporter adds an `owner_verdict`
+  (or drops wrong-rated deals from the landing set). Until then
+  `web/src/data/recent.ts` lists them by `deal_id` (CCU→FRA).
+- **G56 · spec:** the link-preview PNG. Phase 2 builds the P6 design as a
+  page, `/og/:deal_id/` (noindex, unlinked); `og:image` already points at
+  `/og/:deal_id.png`. Resolution: phase 5 renders the PNG from that design
+  (free: Satori + resvg in the Worker, or render at export time).
+- **G57 · spec:** the feed shows one card per `group_id` (the biggest saving
+  leads; the others become its "also this cheap on" chips), and the H1
+  counts cards, not deals. The spec implied this but didn't say it.
+- **G58 · spec:** phone deal page order follows the PhoneDeal board (price
+  bar, then Flight and the aside's cards, then the checks and the timeline),
+  not "aside first" from P3's text.
+
 ## Appendix A. Copy, verbatim, per page
 
 > **Approved copy changes (owner, 2026-11-19).** Appendix A is the canvas

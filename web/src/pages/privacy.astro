@@ -1,0 +1,61 @@
+---
+// P15 Privacy. Copy: Appendix A "P15 Privacy". The draft note stays until
+// the owner's legal review (plan, phase 9, step 5).
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import ThemeSwitch from '../components/ThemeSwitch';
+import Footer from '../components/Footer.astro';
+import { DownloadData } from '../islands/TextActions';
+---
+<Base title="Privacy · faredrop" description="What faredrop collects, why, and your choices." bodySize={16}>
+  <header class="fd-header fd-header--minimal"><div class="fd-header__in"><Logo /><span class="fd-header__aside"><a href="/contact">Contact</a><ThemeSwitch client:load /></span></div></header>
+  <main class="fd-wrap fd-privacy">
+    <nav class="fd-privacy__nav" aria-label="On this page">
+      <span>On this page</span>
+      <a href="#collect">What we collect</a>
+      <a href="#use">How we use it</a>
+      <a href="#share">Who we share it with</a>
+      <a href="#keep">How long we keep it</a>
+      <a href="#rights">Your choices</a>
+    </nav>
+    <article class="fd-privacy__body fd-prose">
+      <div role="note" class="fd-draft">Draft for design review. The final policy needs legal review, including India's Digital Personal Data Protection Act.</div>
+      <div>
+        <h1>Privacy, in plain words</h1>
+        <p style="margin-top: 10px">We need very little to send you flight deals, so we collect very little. Last updated [DATE].</p>
+      </div>
+      <section id="collect">
+        <h2>What we collect</h2>
+        <ul>
+          <li>Your email address, to send alerts and sign you in.</li>
+          <li>Your cities, destinations and alert settings.</li>
+          <li>Deals you save, routes you watch, and feedback you give on deals.</li>
+          <li>If you buy Plus: a record of the payment. Your UPI or card details go to our payment provider, not to us.</li>
+        </ul>
+        <p>We don't collect your passport details, travel dates you book, or anything from airline sites.</p>
+      </section>
+      <section id="use">
+        <h2>How we use it</h2>
+        <p>Only to run faredrop: picking which deals to send you, sending them, and improving which deals we pick. We don't sell your data or use it for advertising.</p>
+      </section>
+      <section id="share">
+        <h2>Who we share it with</h2>
+        <p>Only the services that deliver faredrop for us: [EMAIL PROVIDER] for email and [PAYMENT PROVIDER] for Plus. When you click through to book, the airline or travel site sees that visit like any other.</p>
+      </section>
+      <section id="keep">
+        <h2>How long we keep it</h2>
+        <p>While your account is open. When you delete it, your details are removed within [N] days; payment records are kept as long as tax law requires.</p>
+      </section>
+      <section id="rights">
+        <h2>Your choices</h2>
+        <p>You can see, correct or delete your data at any time. Questions or complaints go to our grievance officer at [GRIEVANCE CONTACT].</p>
+        <div class="fd-actions">
+          <DownloadData client:visible />
+          <a class="fd-btn fd-btn--outline-soft fd-btn--44" href="/alerts">Edit my details</a>
+          <a class="fd-btn fd-btn--danger-soft fd-btn--44" href="/alerts/delete">Delete my account</a>
+        </div>
+      </section>
+    </article>
+  </main>
+  <Footer />
+</Base>

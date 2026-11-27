@@ -1,0 +1,173 @@
+---
+// P3 Deal page (one template: range, broken scale, no range) and P4 ended.
+// Built per fixture deal in phase 2; unknown ids fall to 404.astro (P4
+// "gone", States 8). Copy: Appendix A "P3 Deal page" / "P4", with G9 and
+// G44 as decided, G8 and G11 as proposed.
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import DealCard from '../../components/DealCard';
+import PriceRangeBar from '../../components/PriceRangeBar';
+import { SavingPill } from '../../components/Price';
+import { CheckList, Timeline } from '../../components/Lists';
+import WatchRoute from '../../components/WatchRoute';
+import { ChevronLeft } from '../../components/icons';
+import { DealAside, PhoneBookBar, PhoneShareButton } from '../../islands/DealActions';
+import {
+  checkedLabel, dateRange, destCity, fixtureSource, flightDate, inr, isFresh, nightsLabel,
+  originCity, originCityLong, pct, stopsLong, tripKind, TRIP_LABEL, watchTarget, usualText,
+} from '../../data';
+import type { SnapshotDeal } from '../../data';
+import { aboutStop, checks, priceSection, timeline } from '../../data/dealCopy';
+
+export async function getStaticPaths() {
+  const src = fixtureSource();
+  const snap = await src.snapshot();
+  return snap.deals.map((d) => ({ params: { id: d.deal_id } }));
+}
+
+const src = fixtureSource();
+const detail = (await src.deal(Astro.params.id!))!;
+const d: SnapshotDeal = detail.deal;
+const snap = await src.snapshot();
+const now = src.now();
+const from = originCity(d.origin);
+const to = destCity(d.destination);
+const route = `${from} → ${to}`;
+const ended = d.status === 'ended';
+const stale = d.status === 'stale';
+const group = detail.group.filter((g) => g.status !== 'ended')
+  .sort((a, b) => a.depart_date.localeCompare(b.depart_date))
+  .map((g) => ({ depart_date: g.depart_date, return_date: g.return_date, href: `/deals/${g.deal_id}` }));
+const sec = priceSection(d);
+const stop = aboutStop(d);
+const est = !!d.usual_is_estimate;
+// Ended page: up to 2 live deals from the same origin city (Goa = GOI + GOX).
+const sameCity = (o: string) => (o === 'GOI' || o === 'GOX' ? ['GOI', 'GOX'] : [o]);
+const stillLive = ended
+  ? snap.deals.filter((x) => x.status !== 'ended' && sameCity(d.origin).includes(x.origin)).sort((a, b) => b.saving_pct - a.saving_pct).slice(0, 2)
+  : [];
+const groupCount = (x: SnapshotDeal) => snap.deals.filter((y) => y.group_id === x.group_id && y.deal_id !== x.deal_id && y.status !== 'ended').length;
+// "Last checked 5 h ago" / "Last checked yesterday".
+const lastChecked = 'Last c' + checkedLabel(d.checked_at, now).slice(1);
+const title = ended ? `${route}: deal ended · faredrop` : `${route} ${inr(d.price)} · faredrop`;
+---
+<Base title={title} description={`${route}, ${dateRange(d.depart_date, d.return_date, true)}: ${inr(d.price)} return, ${pct(d.saving_pct)}% under the usual price.`}>
+{ended ? (
+  <>
+    <SiteHeader variant="app" />
+    <main class="fd-wrap fd-ended">
+      <section class="fd-ended__card">
+        <span class="fd-pill fd-pill--neutral" style="align-self: flex-start; font-weight: 600">Deal ended</span>
+        <div class="fd-stack-8">
+          <h1>{route} has gone back up</h1>
+          <p class="fd-muted">The {dateRange(d.depart_date, d.return_date)} fare of <s>{inr(d.price)}</s> is no longer available. Fares like this usually last only a few days.</p>
+        </div>
+        <div class="fd-ended__actions">
+          <a class="fd-btn fd-btn--accent" href="/plus">Tell me when {route} drops again</a>
+          <a class="fd-btn fd-btn--outline-soft" href="/deals">See live deals</a>
+        </div>
+        <p class="fd-small" style="font-size: 13px">Saw it gone before we did? Thanks: reports like yours make the next alert faster.</p>
+      </section>
+      {stillLive.length > 0 && (
+        <section class="fd-stack-8" style="gap: 14px" aria-labelledby="still-h">
+          <h2 id="still-h">Still live from {from}</h2>
+          <div class="fd-grid-260">
+            {stillLive.map((x) => <DealCard deal={x} variant="row" now={now} extraDates={groupCount(x)} />)}
+          </div>
+        </section>
+      )}
+    </main>
+  </>
+) : (
+  <>
+    <div class="fd-only-wide"><SiteHeader variant="app" /></div>
+    <header class="fd-phone-top">
+      <a href="/deals" class="fd-icon-btn" aria-label="Back to deals"><ChevronLeft size={20} /></a>
+      <span class="fd-phone-top__title" aria-hidden="true">{d.origin} → {d.destination}</span>
+      <PhoneShareButton client:media="(max-width: 640px)" dealId={d.deal_id} />
+    </header>
+    <main class="fd-wrap fd-page fd-page--deal">
+      <a href="/deals" class="fd-back fd-only-wide"><ChevronLeft />All deals</a>
+
+      <section class="fd-dealhead" aria-label="The deal">
+        <div class="fd-dealhead__left">
+          <div class="fd-dealhead__chips">
+            <span class="fd-chipline fd-chipline--good">Price checked twice</span>
+            <span class={'fd-chipline fd-only-wide' + (stale || !isFresh(d.checked_at, now) ? ' fd-chipline--warn' : '')}>{lastChecked}</span>
+          </div>
+          <h1>
+            <span class="fd-only-wide">{d.origin} <span class="fd-arrow" aria-hidden="true">→</span><span class="visually-hidden"> to </span> {d.destination}</span>
+            <span class="fd-only-phone">{to}</span>
+          </h1>
+          <p class="fd-dealhead__sub fd-only-wide">{originCityLong(d.origin)} to {to} · {dateRange(d.depart_date, d.return_date, true)} · {nightsLabel(d.nights)} · return, 1 adult</p>
+          <p class="fd-dealhead__sub fd-only-phone" style="font-size: 14px">from {from} · {dateRange(d.depart_date, d.return_date)} · {nightsLabel(d.nights)}</p>
+        </div>
+        <div class="fd-dealhead__price">
+          <div class="fd-price"><span class="fd-price__now">{inr(d.price)}</span>{d.usual != null && <s class="fd-price__usual fd-only-phone">{usualText(d.usual, est)}</s>}</div>
+          {d.usual != null && (
+            <p class="fd-dealhead__below fd-only-wide"><strong>{inr(d.saving)} ({pct(d.saving_pct)}%) below</strong> <span class="fd-muted">the {est ? 'estimated ' : ''}usual {usualText(d.usual, est)}</span></p>
+          )}
+          <span class="fd-only-phone"><SavingPill saving={d.saving} pct={d.saving_pct} format="you-save-pct" size="lg" /></span>
+        </div>
+      </section>
+
+      <div class="fd-cols">
+        <div class="fd-cols__main">
+          <section class="fd-panel" aria-labelledby="price-h">
+            <h2 id="price-h">{sec.title}</h2>
+            <p class="fd-panel__sub">{sec.sub}</p>
+            <div class="fd-only-wide"><PriceRangeBar price={d.price} usual={d.usual} rangeLow={d.range_low} rangeHigh={d.range_high} /></div>
+            <div class="fd-only-phone"><PriceRangeBar price={d.price} usual={d.usual} rangeLow={d.range_low} rangeHigh={d.range_high} compact /></div>
+            {sec.note && <p class="fd-note">{sec.note}</p>}
+          </section>
+          <section class="fd-panel" aria-labelledby="why-h">
+            <h2 id="why-h">Why it counts as a deal</h2>
+            <CheckList items={checks(d)} />
+          </section>
+          <section class="fd-panel" aria-labelledby="sent-h">
+            <h2 id="sent-h">Why we sent it</h2>
+            <Timeline steps={timeline(d)} />
+          </section>
+        </div>
+
+        <aside class="fd-cols__aside" aria-label="Book and more">
+          <section class="fd-panel fd-panel--side" aria-labelledby="flight-h">
+            <h2 id="flight-h">Flight</h2>
+            <dl class="fd-facts" style="margin: 0">
+              {d.airline_name && <div><dt>Airline</dt><dd style="margin: 0">{d.airline_name}</dd></div>}
+              {stopsLong(d) && <div><dt>Stops</dt><dd style="margin: 0">{stopsLong(d)}</dd></div>}
+              <div><dt>Out</dt><dd style="margin: 0">{flightDate(d.depart_date)}</dd></div>
+              <div><dt>Back</dt><dd style="margin: 0">{flightDate(d.return_date)}</dd></div>
+            </dl>
+            <div class="fd-only-wide fd-stack-8" style="gap: 16px">
+              <DealAside client:media="(min-width: 641px)" deal={d} />
+              <p class="fd-small">You book directly with the airline or travel site. Fares like this usually last a few days.</p>
+            </div>
+          </section>
+          {group.length > 0 && (
+            <section class="fd-panel fd-panel--side" aria-labelledby="also-h" style="gap: 12px">
+              <h2 id="also-h">Also this cheap on</h2>
+              <p class="fd-muted" style="font-size: 14px">Flexible? These dates are about the same price.</p>
+              <div class="fd-tags fd-datechips--lg">
+                {group.map((g) => <a class="fd-datechip" href={g.href}>{dateRange(g.depart_date, g.return_date)}</a>)}
+              </div>
+            </section>
+          )}
+          {stop && (
+            <section class="fd-panel fd-panel--side" aria-labelledby="stop-h" style="gap: 12px">
+              <h2 id="stop-h">About the stop</h2>
+              <p class="fd-muted" style="font-size: 14px">{stop}</p>
+              <span class="fd-tag fd-tag--accent fd-about__chip">{TRIP_LABEL[tripKind(d.nights)]} · {nightsLabel(d.nights)}</span>
+            </section>
+          )}
+          <div class="fd-only-wide"><WatchRoute origin={d.origin} destination={d.destination} target={watchTarget(d)} locked /></div>
+          <div class="fd-only-phone"><WatchRoute origin={d.origin} destination={d.destination} target={watchTarget(d)} variant="phone" locked /></div>
+        </aside>
+      </div>
+    </main>
+    <section class="fd-phone-bar" aria-label="Save and book">
+      <PhoneBookBar client:media="(max-width: 640px)" deal={d} />
+    </section>
+  </>
+)}
+</Base>

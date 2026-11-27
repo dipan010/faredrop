@@ -1,0 +1,23 @@
+---
+// P14 Contact. Copy: Appendix A "P14 Contact".
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import ThemeSwitch from '../components/ThemeSwitch';
+import Footer from '../components/Footer.astro';
+import { ContactFaq, ContactForm } from '../islands/TextActions';
+---
+<Base title="Contact · faredrop" description="Questions about a deal, your alerts or Plus.">
+  <header class="fd-header fd-header--minimal"><div class="fd-header__in"><Logo /><span class="fd-header__aside"><ThemeSwitch client:load /></span></div></header>
+  <main class="fd-wrap fd-two">
+    <section class="fd-two__side" aria-labelledby="contact-h">
+      <h1 id="contact-h">Get in touch</h1>
+      <p style="color: var(--ink2); line-height: 1.55">We're a small team and read everything. Most questions are answered below.</p>
+      <h2 class="visually-hidden">Common questions</h2>
+      <ContactFaq client:visible />
+    </section>
+    <section class="fd-two__main fd-formcard" aria-label="Send us a message">
+      <ContactForm client:visible />
+    </section>
+  </main>
+  <Footer />
+</Base>

@@ -25,7 +25,9 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
     res.end(body);
   } catch {
-    res.writeHead(404, { 'content-type': 'text/plain' });
-    res.end('not found');
+    // Like Pages: the site's 404.html, with status 404.
+    const page = await readFile(join(root, '404.html')).catch(() => null);
+    res.writeHead(404, { 'content-type': page ? 'text/html; charset=utf-8' : 'text/plain' });
+    res.end(page ?? 'not found');
   }
 }).listen(port, '127.0.0.1', () => console.log(`serving dist/ on http://127.0.0.1:${port}`));

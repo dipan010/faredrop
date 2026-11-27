@@ -4,14 +4,18 @@
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/components.css';
+import '../styles/pages.css';
 
 interface Props {
   title: string;
   description?: string;
   /** App pages use 15 px body text, Landing 16 px (spec §3.4). */
   bodySize?: 15 | 16;
+  /** Open Graph tags for shared pages (P5). */
+  og?: { title: string; description: string; image: string; url: string };
+  noindex?: boolean;
 }
-const { title, description, bodySize = 15 } = Astro.props;
+const { title, description, bodySize = 15, og, noindex } = Astro.props;
 ---
 <!doctype html>
 <html lang="en-IN">
@@ -20,6 +24,20 @@ const { title, description, bodySize = 15 } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    {og && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="faredrop" />
+        <meta property="og:title" content={og.title} />
+        <meta property="og:description" content={og.description} />
+        <meta property="og:image" content={og.image} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:url" content={og.url} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <script is:inline>
       try {
         var t = localStorage.getItem('faredrop.theme');

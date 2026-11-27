@@ -25,6 +25,8 @@
 .fd-nav--public a.fd-nav__signin {
   padding: 10px 16px; border: 1px solid var(--line2); border-radius: var(--r-pill); color: var(--ink); font-weight: 500;
 }
+.fd-header__signin { padding: 9px 16px; border: 1px solid var(--line2); border-radius: var(--r-pill); color: var(--ink); font-weight: 500; font-size: 14px; text-decoration: none; }
+.fd-header__signin:hover { color: var(--ink); border-color: var(--ink2); }
 .fd-count { font-size: 12px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink2); }
 .fd-header__end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .fd-header__aside { margin-left: auto; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 12px; }
@@ -228,9 +230,13 @@ a.fd-datechip:hover { border-color: var(--accent); color: var(--ink); }
 .fd-teaser-bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-track); background: var(--accent); }
 .fd-deal--teaser .fd-deal__foot2 { display: flex; justify-content: space-between; align-items: center; }
 .fd-deal__book { font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
-.fd-deal--row { padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.fd-deal--row { padding: 18px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
+.fd-deal--row .fd-deal__rowprice { display: flex; align-items: baseline; gap: 8px; }
+.fd-deal--row .fd-deal__pct { font-size: 13px; font-weight: 600; color: var(--save); }
+.fd-deal__pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fd-deal--mini .fd-pill { align-self: flex-start; }
 .fd-deal--row:hover { color: var(--ink); border-color: var(--line2); }
-.fd-deal--row .fd-deal__city { font-size: 20px; letter-spacing: 0; }
+.fd-deal--row .fd-deal__city { font-size: 22px; letter-spacing: 0; }
 .fd-deal--row strong { font-family: var(--font-head); font-size: 24px; }
 .fd-deal--dim { opacity: 0.75; }
 .fd-deal--ended { background: var(--chip); }

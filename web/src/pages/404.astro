@@ -1,0 +1,19 @@
+---
+// P4 "gone" (States 8): an unknown or long-purged deal id, or any other
+// missing page. Pages serves 404.html for every unknown path.
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Footer from '../components/Footer.astro';
+---
+<Base title="Deal not found · faredrop" noindex>
+  <SiteHeader variant="app" />
+  <main class="fd-wrap fd-soon">
+    <div class="fd-empty fd-empty--solid">
+      <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle style="fill: var(--accent-bg)" cx="36" cy="36" r="34" /><path style="stroke: var(--accent)" d="M22 42l28-14-8 22-6-8-14 0Z" stroke-width="2.4" fill="none" stroke-linejoin="round" /><path style="stroke: var(--accent)" d="M36 42l14-14" stroke-width="2.4" stroke-linecap="round" /></svg>
+      <h1 class="fd-empty__title">This deal is long gone</h1>
+      <p class="fd-empty__body">Fares like it come back. Here's what's cheap from your cities today.</p>
+      <a class="fd-btn fd-btn--primary fd-btn--44" href="/deals">See today's deals</a>
+    </div>
+  </main>
+  <Footer />
+</Base>

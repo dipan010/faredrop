@@ -1,0 +1,94 @@
+---
+// P5 Shared deal /d/:deal_id: a friend's link, no login. Open Graph tags
+// are static per fixture page in phase 2 (spec P5); og:image points at
+// /og/:deal_id.png, which phase 5 renders from the P6 design (/og/:id/).
+import Base from '../../layouts/Base.astro';
+import Logo from '../../components/Logo.astro';
+import ThemeSwitch from '../../components/ThemeSwitch';
+import { CopyLink } from '../../islands/ShareParts';
+import {
+  bookingUrl, checkedLabel, dateRange, destCity, fixtureSource, inr, nightsLabel, originCity, pct, stopsShort,
+} from '../../data';
+
+export async function getStaticPaths() {
+  const snap = await fixtureSource().snapshot();
+  return snap.deals.map((d) => ({ params: { id: d.deal_id } }));
+}
+const src = fixtureSource();
+const { deal: d } = (await src.deal(Astro.params.id!))!;
+const now = src.now();
+const route = `${originCity(d.origin)} → ${destCity(d.destination)}`;
+const ended = d.status === 'ended';
+const flight = [d.airline_name, stopsShort(d.stops)].filter(Boolean).join(', ');
+const meta = [dateRange(d.depart_date, d.return_date, true), nightsLabel(d.nights), flight, 'return, 1 adult'].filter(Boolean).join(' · ');
+const site = Astro.site?.origin ?? 'https://faredrop.example';
+const og = {
+  title: `${route} ${inr(d.price)} return`,
+  description: `${pct(d.saving_pct)}% under the usual price · ${dateRange(d.depart_date, d.return_date)}${d.stops != null ? ' · ' + stopsShort(d.stops) : ''} · return, 1 adult`,
+  image: `${site}/og/${d.deal_id}.png`,
+  url: `${site}/d/${d.deal_id}`,
+};
+const CITIES = [['BOM', 'Mumbai'], ['BLR', 'Bengaluru'], ['GOA', 'Goa'], ['CCU', 'Kolkata'], ['HYD', 'Hyderabad'], ['MAA', 'Chennai'], ['COK', 'Kochi']];
+const fromGoa = d.origin === 'GOI' || d.origin === 'GOX';
+---
+<Base title={`${route}: a fare shared with you · faredrop`} description={og.description} og={og} bodySize={16}>
+  <header class="fd-header fd-header--minimal">
+    <div class="fd-header__in">
+      <Logo href="/" />
+      <span class="fd-header__aside"><a href="/signin" class="fd-header__signin">Sign in</a><ThemeSwitch client:load /></span>
+    </div>
+  </header>
+  <main class="fd-wrap fd-share">
+    <section class="fd-share__main" aria-labelledby="share-h">
+      <span class="fd-muted" style="font-size: 14px">A friend shared this fare with you</span>
+      <article class="fd-share__card">
+        <div class="fd-share__top">
+          <div>
+            <h1 id="share-h">{route}</h1>
+            <p class="fd-muted" style="margin-top: 6px">{meta}</p>
+          </div>
+          {ended
+            ? <span class="fd-share__live fd-share__live--ended">Deal ended</span>
+            : <span class="fd-share__live"><span class="fd-fresh__dot" aria-hidden="true" />Still live · {checkedLabel(d.checked_at, now).replace('Checked', 'checked')}</span>}
+        </div>
+        <div class="fd-share__price">
+          {ended ? <s class="fd-price__now">{inr(d.price)}</s> : <span class="fd-price__now">{inr(d.price)}</span>}
+          {!ended && d.usual != null && <s>{inr(d.usual)}</s>}
+          {!ended && <span class="fd-pill fd-pill--lg">{pct(d.saving_pct)}% under the usual</span>}
+        </div>
+        {!ended && d.usual != null && (
+          <div class="fd-teaser-bar" aria-hidden="true"><span style={`width: ${Math.round((d.price / d.usual) * 100)}%`} /></div>
+        )}
+        {ended ? (
+          <>
+            <p class="fd-muted">This fare is no longer available. Fares like this usually last only a few days.</p>
+            <div class="fd-share__actions"><a class="fd-btn fd-btn--primary fd-btn--52" href="/deals">See today's deals</a></div>
+          </>
+        ) : (
+          <>
+            <div class="fd-share__actions">
+              <a class="fd-btn fd-btn--primary fd-btn--52" href={bookingUrl(d)} target="_blank" rel="noopener">Check it and book</a>
+              <CopyLink client:load dealId={d.deal_id} />
+            </div>
+            <p class="fd-small" style="font-size: 13px">Fares like this usually last a few days. We'll mark this page if it ends.</p>
+          </>
+        )}
+      </article>
+    </section>
+    <aside class="fd-join" aria-labelledby="join-h">
+      <h2 id="join-h">Get fares like this from your city</h2>
+      <p>We watch international fares from 7 Indian cities and only message you when one is well below normal. Free.</p>
+      <form class="fd-form" action="/signin" method="get">
+        <label class="fd-field">I fly from
+          <select class="fd-select" name="city">
+            {CITIES.map(([v, l]) => <option value={v} selected={v === d.origin || (v === 'GOA' && fromGoa)}>{l}</option>)}
+          </select>
+        </label>
+        <label class="fd-field">Email
+          <input class="fd-input" type="email" name="email" placeholder="you@example.com" autocomplete="email" />
+        </label>
+        <button type="submit" class="fd-join__btn">Get free alerts</button>
+      </form>
+    </aside>
+  </main>
+</Base>

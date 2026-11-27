@@ -1,0 +1,116 @@
+---
+// P1 Landing. Copy: docs/ui-spec.md Appendix A "P1 Landing", with the
+// owner's 2026-11-19 decisions (G39 Plus bullet, G43 recent-deals heading,
+// G44 "Checked twice" body).
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Footer from '../components/Footer.astro';
+import DealCard from '../components/DealCard';
+import { Tick } from '../components/icons';
+import RecentDeals from '../islands/RecentDeals';
+import { dateRange, destCity, fixtureSource, originCity } from '../data';
+
+const src = fixtureSource();
+const snap = await src.snapshot();
+const now = src.now();
+// Hero teaser: an example alert. Front: the best non-stop live deal;
+// behind it, the next biggest saving.
+const live = snap.deals.filter((d) => d.status === 'live' && d.usual != null).sort((a, b) => b.saving_pct - a.saving_pct);
+const front = live.find((d) => d.stops === 0) ?? live[0];
+const back = live.find((d) => d !== front);
+const CITIES = [['BOM', 'Mumbai'], ['BLR', 'Bengaluru'], ['GOA', 'Goa'], ['CCU', 'Kolkata'], ['HYD', 'Hyderabad'], ['MAA', 'Chennai'], ['COK', 'Kochi']];
+const how = [
+  { n: '1', title: 'Pick your cities', body: 'Choose the airports you fly from and, if you like, the places you dream about. Leave it open and we watch all 25 destinations.' },
+  { n: '2', title: 'We watch fares all day', body: 'We compare every fare with what that trip normally costs on those dates, and re-check the good ones before they reach you.' },
+  { n: '3', title: 'Book fast', body: 'You get one clear message: where, when, how much, and how much you save. Tap through and book with the airline.' },
+];
+---
+<Base title="faredrop: international flight deals from Indian cities" description="We watch international fares from 7 Indian cities and email you only when one drops well below its normal price." bodySize={16}>
+  <SiteHeader variant="public" />
+  <main>
+    <section class="fd-wrap fd-hero">
+      <div class="fd-hero__copy">
+        <p class="fd-hero__eyebrow">Flight deals from Indian cities</p>
+        <h1>Fly abroad for a lot less than usual.</h1>
+        <p class="fd-hero__lede">Tell us where you fly from. We watch international fares around the clock and message you only when one drops well below its normal price.</p>
+        <form class="fd-hero__form" action="/start" method="get">
+          <label class="fd-field">I fly from
+            <select class="fd-select fd-select--52" name="city">
+              {CITIES.map(([v, l]) => <option value={v}>{l}</option>)}
+            </select>
+          </label>
+          <label class="fd-field">Email
+            <input class="fd-input fd-input--52" type="email" name="email" placeholder="you@example.com" autocomplete="email" />
+          </label>
+          <button type="submit" class="fd-btn fd-btn--primary fd-btn--52">Get deal alerts, free</button>
+        </form>
+        <ul class="fd-hero__facts">
+          <li><Tick size={16} />7 departure cities</li>
+          <li><Tick size={16} />25 destinations</li>
+          <li><Tick size={16} />No spam: only real drops</li>
+        </ul>
+      </div>
+      {front && (
+        <div class="fd-hero__art">
+          <h2 class="fd-hero__art-title">What an alert looks like</h2>
+          <div class="fd-stack">
+            {back && (
+              <div class="fd-stack__back" aria-hidden="true">
+                <div class="fd-deal__city">{destCity(back.destination)}</div>
+                <div class="fd-deal__from">from {originCity(back.origin)} · {dateRange(back.depart_date, back.return_date)}</div>
+              </div>
+            )}
+            <div class="fd-stack__front"><DealCard deal={front} variant="teaser" now={now} /></div>
+          </div>
+        </div>
+      )}
+    </section>
+
+    <section id="how" class="fd-how">
+      <div class="fd-wrap fd-section">
+        <h2 class="fd-h2">We do the watching. You just decide whether to go.</h2>
+        <ol class="fd-how__steps">
+          {how.map((h) => (
+            <li><span class="fd-how__n" aria-hidden="true">{h.n}</span><h3>{h.title}</h3><p>{h.body}</p></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section id="deals" class="fd-wrap fd-section" aria-labelledby="recent-h">
+      <div class="fd-recent__head">
+        <h2 class="fd-h2" id="recent-h">Fares we caught recently</h2>
+        <p>Real return fares from Indian cities, priced twice before we sent them. One adult, at most one stop.</p>
+      </div>
+      <RecentDeals client:load />
+      <a href="/deals" class="fd-recent__all">See every live deal →</a>
+    </section>
+
+    <section class="fd-trust" aria-label="Why faredrop">
+      <div class="fd-wrap fd-trust__in">
+        <div><h3>Real prices you can book</h3><p>Many cheap-fare sites show prices from foreign resellers you can't actually buy from India. We only show fares priced for Indian travellers.</p></div>
+        <div><h3>Checked twice</h3><p>A fare has to still be there on a second check before we message you, so the fare is far more likely to still be there when you open the alert.</p></div>
+        <div><h3>Cheap, not painful</h3><p>At most one stop, on trips of 2 to 21 nights. No 30-hour trips with three changes just to save ₹2,000.</p></div>
+      </div>
+    </section>
+
+    <section id="pricing" class="fd-wrap fd-section" aria-labelledby="pricing-h">
+      <h2 class="fd-h2" id="pricing-h">Start free. Upgrade when a deal pays for it.</h2>
+      <div class="fd-plans">
+        <div class="fd-plan">
+          <h3>Free</h3>
+          <div class="fd-plan__price">₹0</div>
+          <ul><li>One departure city</li><li>A weekly email with the best deals</li><li>Browse every live deal on the site</li></ul>
+          <a class="fd-btn fd-btn--outline" href="/start">Start free</a>
+        </div>
+        <div class="fd-plan fd-plan--plus">
+          <div class="fd-plan__head"><h3>Plus</h3><span class="fd-tag-rec">Recommended</span></div>
+          <div class="fd-plan__price">[PRICE]<span> / year</span></div>
+          <ul><li>Instant email alerts, while fares are fresh</li><li>Up to 5 departure cities</li><li>Watch specific routes with your own price target</li><li>Cancel any time from My alerts</li></ul>
+          <a class="fd-btn fd-btn--accent" href="/plus">Try Plus</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>

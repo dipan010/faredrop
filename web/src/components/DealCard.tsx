@@ -23,9 +23,18 @@ export interface DealCardProps {
   onToggleSave?: () => void;
   onHide?: () => void;
   headingLevel?: 2 | 3;
+  /** compact and row: the group's other dates, shown as "· +k dates" */
+  extraDates?: number;
 }
 
-export default function DealCard({ deal: d, variant = 'feed', now, href, group = [], saved, onToggleSave, onHide, headingLevel = 3 }: DealCardProps) {
+/** "14–18 Apr · Kuwait Airways, 1 stop · +2 dates" (phone feed, ended page). */
+function rowMeta(d: SnapshotDeal, extra = 0): string {
+  const flight = [d.airline_name, stopsShort(d.stops)].filter(Boolean).join(', ');
+  return [dateRange(d.depart_date, d.return_date), flight, extra ? `+${extra} date${extra === 1 ? '' : 's'}` : '']
+    .filter(Boolean).join(' · ');
+}
+
+export default function DealCard({ deal: d, variant = 'feed', now, href, group = [], saved, onToggleSave, onHide, headingLevel = 3, extraDates = 0 }: DealCardProps) {
   const to = destCity(d.destination);
   const from = originCity(d.origin);
   const link = href ?? `/deals/${d.deal_id}`;
@@ -37,7 +46,7 @@ export default function DealCard({ deal: d, variant = 'feed', now, href, group =
       <a class="fd-card fd-deal--compact" href={link}>
         <span class="fd-deal__main">
           <span class="fd-deal__route">{d.origin} → {d.destination}</span>
-          <span class="fd-deal__meta">{to} · {dateRange(d.depart_date, d.return_date)} · {flightLine(d)}</span>
+          <span class="fd-deal__meta">{rowMeta(d, extraDates)}</span>
         </span>
         <span class="fd-deal__side">
           <span class="fd-deal__price">{inr(d.price)}</span>
@@ -49,11 +58,14 @@ export default function DealCard({ deal: d, variant = 'feed', now, href, group =
 
   if (variant === 'mini') {
     return (
-      <div class="fd-card fd-deal--mini">
+      <div class={'fd-card fd-deal--mini' + (d.status === 'ended' ? ' fd-deal--ended' : '')}>
         <div class="fd-deal__from">{from} → </div>
         <H class="fd-deal__city">{to}</H>
         <PriceBlock price={d.price} usual={d.usual} estimate={est} variant="mini" />
-        <SavingPill saving={d.saving} pct={d.saving_pct} format="off" />
+        <span class="fd-deal__pills">
+          <SavingPill saving={d.saving} pct={d.saving_pct} format="off" />
+          {d.status === 'ended' && <span class="fd-pill fd-pill--neutral">Ended</span>}
+        </span>
       </div>
     );
   }
@@ -81,11 +93,9 @@ export default function DealCard({ deal: d, variant = 'feed', now, href, group =
   if (variant === 'row') {
     return (
       <a class="fd-card fd-deal--row" href={link}>
-        <span class="fd-deal__titles">
-          <span class="fd-deal__city">{to}</span>
-          <span class="fd-deal__from">from {from} · {dateRange(d.depart_date, d.return_date)}</span>
-        </span>
-        <strong>{inr(d.price)}</strong>
+        <span class="fd-deal__city">{to}</span>
+        <span class="fd-deal__from">{rowMeta(d, extraDates)}</span>
+        <span class="fd-deal__rowprice"><strong>{inr(d.price)}</strong><span class="fd-deal__pct">−{pct(d.saving_pct)}%</span></span>
       </a>
     );
   }

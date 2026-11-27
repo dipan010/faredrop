@@ -1,0 +1,14 @@
+---
+// P2 Deals feed, public. The feed island reads /deals.json in the browser.
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import PhoneTabBar from '../../components/PhoneTabBar.astro';
+import Feed from '../../islands/Feed';
+---
+<Base title="Deals · faredrop" description="International fares from Indian cities, well under their usual price.">
+  <SiteHeader variant="app" current="deals" />
+  <main class="fd-wrap fd-page fd-page--feed">
+    <Feed client:load />
+  </main>
+  <div class="fd-tabbar-dock"><PhoneTabBar current="deals" /></div>
+</Base>

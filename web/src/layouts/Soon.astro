@@ -1,0 +1,21 @@
+---
+// Stand-in for pages that need accounts (phase 6+): /signin, /start,
+// /plus, /saved, /alerts, /alerts/delete. Header and footer links point
+// at them, so they say plainly what isn't open yet (copy: gap G54).
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Footer from '../components/Footer.astro';
+interface Props { title: string; heading: string; body: string }
+const { title, heading, body } = Astro.props;
+---
+<Base title={`${title} · faredrop`} noindex>
+  <SiteHeader variant="app" />
+  <main class="fd-wrap fd-soon">
+    <div class="fd-empty fd-empty--solid">
+      <h1 class="fd-empty__title">{heading}</h1>
+      <p class="fd-empty__body">{body}</p>
+      <a class="fd-btn fd-btn--primary fd-btn--44" href="/deals">See today's deals</a>
+    </div>
+  </main>
+  <Footer />
+</Base>

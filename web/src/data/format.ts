@@ -91,7 +91,7 @@ export function isFresh(checkedAt: string, now: Date): boolean {
 }
 
 /** "Save ₹10,730 (30%)" and the other pill formats (C15). */
-export type SavingFormat = 'save' | 'off' | 'minus' | 'you-save';
+export type SavingFormat = 'save' | 'off' | 'minus' | 'you-save' | 'you-save-pct';
 export function savingText(saving: number, savingPct: number, format: SavingFormat = 'save'): string {
   switch (format) {
     case 'off':
@@ -100,6 +100,8 @@ export function savingText(saving: number, savingPct: number, format: SavingForm
       return `−${pct(savingPct)}%`;
     case 'you-save':
       return `You save ${inr(saving)}`;
+    case 'you-save-pct':
+      return `You save ${inr(saving)} (${pct(savingPct)}%)`;
     default:
       return `Save ${inr(saving)} (${pct(savingPct)}%)`;
   }
@@ -108,4 +110,36 @@ export function savingText(saving: number, savingPct: number, format: SavingForm
 /** "~₹39,000" when the usual price is an estimate (G7). */
 export function usualText(usual: number, estimate: boolean): string {
   return (estimate ? '~' : '') + inr(usual);
+}
+
+/** Google Flights with the exact dates filled in: the same URL as the
+ *  engine's src/digest.py booking_url (Python quote() == encodeURIComponent
+ *  for these characters). */
+export function bookingUrl(d: Pick<SnapshotDeal, 'origin' | 'destination' | 'depart_date' | 'return_date'>): string {
+  let q = `Flights from ${d.origin} to ${d.destination}`;
+  if (d.depart_date) {
+    q += ` on ${d.depart_date}`;
+    if (d.return_date) q += ` through ${d.return_date}`;
+  }
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
+}
+
+/** Default "tell me when it's under" (gap G11): the cheapest normal fare
+ *  rounded down to ₹1,000, or 80% of the usual price without a range. */
+export function watchTarget(d: Pick<SnapshotDeal, 'price' | 'usual' | 'range_low'>): number {
+  const base = d.range_low ?? (d.usual != null ? d.usual * 0.8 : d.price);
+  return Math.floor(base / 1000) * 1000;
+}
+
+/** Data is behind (States 3): the last Google check is over 72 h old, or
+ *  every shown deal is stale. */
+export const BEHIND_HOURS = 72;
+export function isBehind(lastCheck: string | null, deals: Pick<SnapshotDeal, 'status'>[], now: Date): boolean {
+  const old = lastCheck != null && now.getTime() - Date.parse(lastCheck) > BEHIND_HOURS * 3600 * 1000;
+  return old || (deals.length > 0 && deals.every((d) => d.status === 'stale'));
+}
+
+/** "14:05" in IST, for "Showing what we had at {HH:MM} today". */
+export function timeIST(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 }

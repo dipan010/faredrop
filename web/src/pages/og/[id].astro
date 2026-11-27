@@ -1,0 +1,42 @@
+---
+// P6 link preview, 1200 × 630, fixed colours (not themed). Phase 2 builds
+// the design as a page for review; phase 5 renders it to /og/:id.png
+// (gap G56). Not linked from anywhere, and noindex.
+import '../../styles/tokens.css';
+import '../../styles/base.css';
+import '../../styles/pages.css';
+import { dateRange, destCity, fixtureSource, inr, originCity, pct, stopsShort } from '../../data';
+
+export async function getStaticPaths() {
+  const snap = await fixtureSource().snapshot();
+  return snap.deals.filter((d) => d.status !== 'ended').map((d) => ({ params: { id: d.deal_id } }));
+}
+const { deal: d } = (await fixtureSource().deal(Astro.params.id!))!;
+const meta = [dateRange(d.depart_date, d.return_date), stopsShort(d.stops), 'return'].filter(Boolean).join(' · ');
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Link preview: {originCity(d.origin)} to {destCity(d.destination)}</title>
+    <style>body { margin: 0; background: #15171C; }</style>
+  </head>
+  <body>
+    <main class="fd-og">
+      <div class="fd-og__top">
+        <span class="fd-og__word">
+          <svg width="44" height="44" viewBox="0 0 28 28" aria-hidden="true"><rect fill="#F6F5F1" width="28" height="28" rx="7" /><path stroke="#15171C" d="M8 9h12M8 14h8M8 19h4" stroke-width="2.2" stroke-linecap="round" /><path d="M20 15v6m0 0-2.5-2.5M20 21l2.5-2.5" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
+          faredrop
+        </span>
+        <span class="fd-og__pill">{pct(d.saving_pct)}% off usual</span>
+      </div>
+      <div class="fd-og__mid">
+        <div class="fd-og__from">{originCity(d.origin)} →</div>
+        <h1 class="fd-og__to">{destCity(d.destination)}</h1>
+        <div class="fd-og__meta">{meta}</div>
+      </div>
+      <div class="fd-og__price"><b>{inr(d.price)}</b>{d.usual != null && <s>{inr(d.usual)}</s>}</div>
+    </main>
+  </body>
+</html>
