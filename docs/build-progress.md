@@ -4,17 +4,18 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-27 (phase 2: owner accepted the pages; commit and CI next)
+Last updated: 2026-11-27 (phase 2 done; phase 3 next)
 
 ## Now
 
-- **Current phase:** 2 · Public pages on fixtures
-- **Status:** in progress (started 2026-11-27)
-- **Branch:** `phase-2-public-pages`, from `phase-1-foundations` (a18a555;
-  phases 0–1 still not merged to `main`)
-- **Next step:** with the owner's OK, commit `web/` and `docs/` on
-  `phase-2-public-pages` and push; check the `check` and `web` jobs pass,
-  then mark phase 2 done.
+- **Current phase:** 3 · Exporter (phase 2 done 2026-11-27)
+- **Status:** not started
+- **Branch:** `phase-3-exporter`, to be created. The exporter is engine-side
+  (`src/export.py`) and needs only phase 0, so branch it from `main` or from
+  `phase-2-public-pages`; say which when starting.
+- **Next step:** when phase 3 starts, fill this checklist from its prompt in
+  `docs/build-plan.md`. Its inputs are gaps G3, G7, G8, G26, G34–G36 and
+  G55 (owner verdicts in the snapshot).
 - **Blocked on owner:** nothing for phase 1. Phase 6 needs G15/G42 decided
   (see "Blocked on owner").
 - **Can run in parallel:** phase 3 (exporter) now; its inputs are gaps G3,
@@ -28,7 +29,7 @@ Status values: not started · in progress · blocked · done.
 |---|---|---|---|---|---|---|
 | 0 | Canvas → written UI spec | — | done | phase-0-ui-spec | 2026-11-19 | 2026-11-19 |
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
-| 2 | Public pages on fixtures | 1 | in progress | phase-2-public-pages | 2026-11-27 | |
+| 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
 | 3 | Exporter | 0 | not started | | | |
 | 4 | Read-only site live | 2, 3 | not started | | | |
 | 5 | Product API core | 3 | not started | | | |
@@ -64,7 +65,8 @@ them.
 - [ ] Done when:
   - [x] tests pass locally: 29 Playwright tests (22 new in
     `web/tests/pages.spec.ts`, 7 gallery), `astro check` 0 errors, tokens ok.
-  - [ ] CI green (needs a push).
+  - [x] CI green: run 46058675552 on cb122c2, `check` and `web` passed
+    (started by hand: `check.yml` only runs on pushes to `main`).
   - [x] the owner compared the pages with the boards on 2026-11-27: "looks
     fine to me". Any differences get raised later, as in phase 1.
 - Out of scope: real data, deployment, accounts.
@@ -95,8 +97,9 @@ Phase 1's finished checklist is in git history (commit 56946a0).
 Things only the owner can do (accounts, secrets, domain, purchases, approvals,
 product decisions). Each item says exactly what to do and which phase waits.
 
-- **Merge when ready:** `docs/product-design`, `phase-0-ui-spec` and
-  `phase-1-foundations` are pushed but not merged into `main`.
+- **Merge when ready:** `docs/product-design`, `phase-0-ui-spec`,
+  `phase-1-foundations` and `phase-2-public-pages` are pushed but not merged
+  into `main`.
 - **Before phase 6** (`docs/ui-spec.md` §7):
   - G15/G42: whether Free gets any instant alerts, and whether sign-up starts
     a 14-day trial. These set the setup defaults and My alerts limits.
@@ -221,6 +224,10 @@ Decisions made during the build, newest first, with who decided.
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
 
+- 2026-11-27 · 2 · Phase 2 done. The owner accepted the pages ("looks fine
+  to me"); committed cb122c2 and pushed `phase-2-public-pages`; CI run
+  46058675552 green on both jobs. Handoff: phase 3 (exporter) is next; phase 4
+  needs 2 and 3.
 - 2026-11-27 · 2 · Started and built phase 2 on `phase-2-public-pages`
   (from `phase-1-foundations`).
   - Read the boards for Landing, Main, Mobile, DealDetail, PhoneDeal,
