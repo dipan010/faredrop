@@ -4,19 +4,21 @@ The live tracker for the product build in `docs/build-plan.md`. Every build
 session reads this first and updates it as it works, so any new chat can pick
 up mid-phase. Run `/build` (or say "continue the build") to resume.
 
-Last updated: 2026-11-28 (phase 5 built and tested; deploy blocked on owner)
+Last updated: 2026-11-30 (Cloudflare setup deferred by the owner)
 
 ## Now
 
-- **Current phase:** 4 and 5 both built; both wait on the owner.
-- **Status:** blocked on owner (Cloudflare, D1, email provider + domain,
-  secrets, and merging the build branches into `main`).
+- **Current phase:** 4 and 5 built and tested (CI green); deploying them
+  is **deferred by the owner (2026-11-30)** until later.
+- **Status:** waiting on owner (deferred, not forgotten). Nothing is live;
+  nothing is merged into `main`.
 - **Branches:** `phase-4-site-live` → `phase-5-api-core` (stacked).
-- **Next step:** the owner does "Blocked on owner" (phase 4 first: it only
-  needs Cloudflare Pages). Then: merge into `main` with the owner's OK,
-  watch two runs, set the ingest secrets and confirm a real POST, sign in.
-  Phase 6 (account pages) can start in parallel; it needs G15/G42.
-- **Blocked on owner:** see below.
+- **Next step when the owner picks this up:** the "Deferred: Cloudflare and
+  email setup" list under "Blocked on owner", in order. Then merge into
+  `main` with the owner's OK and watch two runs.
+- **Meanwhile:** phase 6 needs 4 and 5 done, so the build is paused. Work
+  that doesn't need Cloudflare: the live-deal re-check side thread, gaps
+  G15/G42 for phase 6, and the Google answer-rate check (STATUS).
 
 ## Phases
 
@@ -28,8 +30,8 @@ Status values: not started · in progress · blocked · done.
 | 1 | Frontend foundations | 0 | done | phase-1-foundations | 2026-11-19 | 2026-11-19 |
 | 2 | Public pages on fixtures | 1 | done | phase-2-public-pages | 2026-11-27 | 2026-11-27 |
 | 3 | Exporter | 0 | done | phase-3-exporter | 2026-11-28 | 2026-11-28 |
-| 4 | Read-only site live | 2, 3 | blocked | phase-4-site-live | 2026-11-28 | |
-| 5 | Product API core | 3 | blocked | phase-5-api-core | 2026-11-28 | |
+| 4 | Read-only site live | 2, 3 | blocked (deferred by owner) | phase-4-site-live | 2026-11-28 | |
+| 5 | Product API core | 3 | blocked (deferred by owner) | phase-5-api-core | 2026-11-28 | |
 | 6 | Account pages | 4, 5 | not started | | | |
 | 7 | Matching and sending | 5, 6 | not started | | | |
 | 8 | Retention | 7 | not started | | | |
@@ -100,6 +102,21 @@ tests pass; engine tests pass.
   owner's address (needs the email provider and domain).
 
 ## Blocked on owner
+
+- **Deferred: Cloudflare and email setup (owner, 2026-11-30: "do this
+  later").** Everything below is free except a domain for email. Cloudflare
+  API tokens, Pages, Workers and D1 cost nothing on the free plan; don't
+  take "Workers Paid" ($5/month), and if any step asks for a card, stop and
+  find another way (owner can't pay now). Order:
+  1. Phase 4 steps ("Phase 4: put the site on Cloudflare Pages" below):
+     account, Pages project, API token, GitHub secrets and variables.
+  2. Phase 5 steps ("Phase 5: the API on Cloudflare" below): D1 database id,
+     Worker secrets, deploy, engine ingest secrets.
+  3. Email waits for a domain (Resend needs a verified one; a domain costs a
+     few hundred rupees a year). Until then sign-in and alert emails can't
+     go out; the engine's current deal emails are unaffected.
+  4. Merge the build branches into `main` (owner says "merge"), then watch
+     two gf → site runs and one real ingest.
 
 - **Phase 5: the API on Cloudflare (2026-11-28).** All on free plans.
   1. D1: `cd api && npx wrangler login` then `npx wrangler d1 create
@@ -310,6 +327,10 @@ didn't cover. Each: date, phase, the gap, proposed resolution.
 
 Decisions made during the build, newest first, with who decided.
 
+- 2026-11-30 · owner · Cloudflare connectivity (phases 4–5 deploy) is done
+  later, not now. No paid services: free Cloudflare plans only; email waits
+  for a domain.
+
 - 2026-11-28 · owner · deals.json reaches the site by redeploying Pages
   only when the deals change, plus once a day (option 1, "lets go"). Built
   in phase 4.
@@ -337,6 +358,10 @@ Decisions made during the build, newest first, with who decided.
 
 Newest first. One entry per session: date, phase, what was done, where it
 stopped.
+
+- 2026-11-30 · 4–5 · Owner deferred the Cloudflare setup; recorded the full
+  to-do under "Blocked on owner" and the decision. Build paused at phase 6's
+  needs.
 
 - 2026-11-28 · 5 · Built phase 5 on `phase-5-api-core`: `api/` Worker
   (ingest with HMAC over raw gzip bytes, deals/meta, code sign-in with rate

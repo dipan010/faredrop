@@ -10,8 +10,11 @@ Last reviewed: 2026-10-21 (review page refreshed; budget, dead routes and Mopa c
 
 **What it is.** A personal fare-deal alert in the style of Zomunk, for Indian departure cities, run free on GitHub Actions. Repo: https://github.com/dipan010/faredrop (public). Email alerts go to the owner. Deals can be rated on a private review page: https://claude.ai/artifact/FKn5RLNgx8sxmbBpLoYZc4
 
-**Product build (2026-11-28):** phases 0–3 are done; phase 4 is built and
-waits on the owner's Cloudflare setup; phase 5 (Worker API) is in progress.
+**Product build (2026-11-30):** phases 0–3 are done; phases 4 (site) and 5
+(Worker API) are built and tested, CI green. **Deploying them is deferred
+(owner, 2026-11-30):** Cloudflare setup, then a merge into `main`; the to-do
+is under "Blocked on owner" in `docs/build-progress.md`. Free plans only;
+email waits for a domain.
 - `docs/ui-spec.md` turns the design canvas's 41 boards into 19 pages and 5
   emails; `docs/fixtures/snapshot.sample.json` holds the 7 canvas deals.
 - Phase 1 (`web/` foundations) and phase 2 (public pages on the fixture) are
