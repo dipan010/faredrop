@@ -1,4 +1,4 @@
-# Google Flights deals, hourly. Each run gets a different GitHub runner
+# Google Flights deals, hourly and after each collect/calendar run. Each run gets a different GitHub runner
 # address, and Google answers each address only a request or two before
 # refusing (2026-10-12), so more, smaller runs is how lookups get through.
 # The Travelpayouts collector stays in collect.yml; this only runs
@@ -10,6 +10,16 @@ on:
   schedule:
     # :17 past every hour, UTC -- clear of collect.yml's :47 slots.
     - cron: "17 * * * *"
+  # GitHub drops most of the hourly slots: 5-7 runs a day in October, 2-4
+  # since mid-November, while Google refused about half the lookups from
+  # Nov 16 (first lookup of a run answered 54%, was 84%). So also run right
+  # after each collect and calendar run: a fresh runner, and a fresh chance
+  # with Google, about 5 more a day (2026-11-30). Free on a public repo; the
+  # daily budget (GF_DAILY_LOOKUPS) still caps the lookups, and a run after
+  # the budget is spent stops at once and stores nothing.
+  workflow_run:
+    workflows: [collect, calendar]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
